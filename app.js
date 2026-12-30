@@ -189,10 +189,8 @@ function centerToolChip() {
   const nav = $("toolnav"), a = nav && nav.querySelector('[aria-current="page"]');
   if (!a || nav.scrollWidth <= nav.clientWidth + 1) return;
   const left = nav.scrollLeft + a.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - a.offsetWidth) / 2;
-  nav.scrollTo({ left: Math.max(0, left), behavior: centerToolChip.ready ? "smooth" : "auto" });
+    nav.scrollTo({ left: Math.max(0, left), behavior: centerToolChip.ready ? "smooth" : "auto" });
   centerToolChip.ready = true;
-});
-  status(""); render();
 }
 
 /* ---------- Adding files ---------- */
