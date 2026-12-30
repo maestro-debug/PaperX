@@ -8,5 +8,12 @@ window.PAPERX = {
   productName: "PaperX",
   businessName: "MaestroX Ltd",
   supportEmail: "maestro.ns@icloud.com",
-  country: "Mauritius"
+  country: "Mauritius",
+
+  /* Licence keys */
+  licenceApi: "/.netlify/functions/licence", // licence server (stage 2)
+  licenceTestMode: true,                     // true = built-in test keys, no server needed. Set false before going live.
+  maxDevices: 5,
+  freeTools: ["merge", "split", "organise", "img2pdf", "pdf2img"],
+  freeLimits: { mb: 10, pages: 20 }
 };

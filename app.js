@@ -2,6 +2,7 @@ import * as core from "./core.js";
 import { createEditor, imageFileToPng, signaturePad } from "./editor.js";
 import * as D from "./docs.js";
 import { encryptPdf, decryptPdf } from "./pdfcrypt.js";
+import { createLicence } from "./licence.js";
 
 const scripts = {};
 function loadScript(src, globalName) {
@@ -91,6 +92,13 @@ OPTS.compress = `<fieldset><legend>Compression</legend>
     <label><input type="radio" name="clevel" value="strong"> Strong — smallest file, pages become images</label></fieldset>
     <label class="field">Strong quality <select id="o-cq"><option value="1.6|0.72">Balanced</option><option value="1.2|0.55">Smallest</option><option value="2|0.82">Better quality</option></select></label>`;
 
+const CFG = window.PAPERX || {};
+const FREE = new Set(CFG.freeTools || ["merge", "split", "organise", "img2pdf", "pdf2img"]);
+const LIMIT = { mb: (CFG.freeLimits && CFG.freeLimits.mb) || 10, pages: (CFG.freeLimits && CFG.freeLimits.pages) || 20 };
+const MAX_DEVICES = CFG.maxDevices || 5;
+const licence = createLicence({ api: CFG.licenceApi, testMode: !!CFG.licenceTestMode, onChange: () => { refreshPro(); setTool(state.tool); } });
+const isLocked = id => !FREE.has(id) && !licence.isPro();
+
 const state = { tool: "merge", items: [], pages: [], busy: false };
 let uid = 0;
 
@@ -125,6 +133,9 @@ function setTool(id) {
   $("run").textContent = t.btn;
   editor.reset();
   $("editor").dataset.mode = id;
+  const locked = isLocked(id);
+  $("paywall").hidden = !locked; $("workarea").hidden = locked; $("pw-tool").textContent = t.title;
+  $("upsell").hidden = true;
   document.querySelectorAll("#toolnav a").forEach(a => a.setAttribute("aria-current", a.dataset.tool === id ? "page" : "false"));
   status(""); render();
 }
@@ -144,13 +155,23 @@ async function addFiles(list) {
       : rejected ? `That file type isn't supported by ${t.title}.` : "", "err");
     return;
   }
+  if (isLocked(state.tool)) return;
   if (!t.multiple) { files = files.slice(0, 1); state.items = []; state.pages = []; }
+  const free = !licence.isPro();
+  let limited = 0;
+  if (free) {
+    const big = files.filter(f => f.size > LIMIT.mb * 1048576);
+    limited += big.length; files = files.filter(f => !big.includes(f));
+    if (state.tool === "img2pdf" && state.items.length + files.length > LIMIT.pages) { limited += state.items.length + files.length - LIMIT.pages; files = files.slice(0, Math.max(0, LIMIT.pages - state.items.length)); }
+  }
+  $("upsell").hidden = true;
   status("Reading files…");
   for (const f of files) {
     const item = { id: ++uid, file: f, name: f.name, size: f.size, bytes: await f.arrayBuffer(), info: "" };
     if (/\.pdf$/i.test(f.name) && !t.noCount) {
       try { item.count = await core.pageCount(PDFLib, item.bytes.slice(0)); item.info = item.count + (item.count === 1 ? " page" : " pages"); }
       catch (e) { status(`${f.name}: ${e.message}`, "err"); continue; }
+      if (free && item.count > LIMIT.pages) { limited++; continue; }
     }
     state.items.push(item);
   }
@@ -161,8 +182,15 @@ async function addFiles(list) {
     catch (e) { console.error(e); state.items = []; status("This PDF couldn't be opened.", "err"); render(); return; }
   }
   status(rejected ? `${rejected} file(s) skipped: wrong type.` : "");
+  if (limited) showLimit(limited);
   render();
 }
+function showLimit(n) {
+  status(`${n} file(s) skipped. The free version handles files up to ${LIMIT.mb} MB and ${LIMIT.pages} pages${state.tool === "img2pdf" ? ` (or ${LIMIT.pages} images)` : ""}.`, "err");
+  const u = $("upsell"); u.hidden = false;
+  u.innerHTML = `PaperX Pro removes these limits. <a href="index.html#pricing">Get Pro for ${esc(CFG.price || "$4.99")}</a> or <button type="button" class="linkbtn" data-open-lic>enter your key</button>.`;
+}
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 async function buildThumbs(item) {
   status("Rendering pages…");
@@ -233,6 +261,7 @@ function render() {
 const val = id => $(id) ? $(id).value : undefined;
 async function run() {
   const t = state.tool, items = state.items, first = items[0];
+  if (isLocked(t)) throw new Error("This tool needs PaperX Pro.");
   const copy = b => b.slice(0);
   switch (t) {
     case "merge": {
@@ -548,7 +577,11 @@ $("editor").querySelector(".add-img-input").addEventListener("change", async ev 
   catch { status("That image couldn't be read.", "err"); }
 });
 const nav = $("toolnav");
-Object.entries(TOOLS).forEach(([id, t]) => { const a = document.createElement("a"); a.href = "#" + id; a.dataset.tool = id; a.textContent = t.title; nav.appendChild(a); });
+Object.entries(TOOLS).forEach(([id, t]) => {
+  const a = document.createElement("a"); a.href = "#" + id; a.dataset.tool = id; a.textContent = t.title;
+  if (!FREE.has(id)) { const l = document.createElement("span"); l.className = "lock"; l.setAttribute("aria-label", " (Pro)"); l.textContent = "Pro"; a.appendChild(l); }
+  nav.appendChild(a);
+});
 
 const drop = $("drop"), input = $("file");
 ["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
@@ -566,4 +599,96 @@ $("run").addEventListener("click", async () => {
   finally { state.busy = false; render(); }
 });
 window.addEventListener("hashchange", () => setTool(location.hash.slice(1)));
+
+/* ---------- Licence UI ---------- */
+const dlg = $("licDlg");
+const ERR = {
+  format: "That doesn't look like a PaperX key. It should look like PAPERX-XXXX-XXXX-XXXX.",
+  invalid: "We couldn't find that key. Check it against your purchase email.",
+  revoked: "This key is no longer active, usually because the order was refunded. Contact us if you think this is a mistake.",
+  limit: `This key is already active on ${MAX_DEVICES} devices.`,
+  email: "Enter a valid email address."
+};
+const msg = (id, text, kind = "") => { const el = $(id); el.textContent = text; el.className = "licmsg " + kind; };
+const ago = iso => { const d = Math.round((Date.now() - new Date(iso)) / 864e5); return d <= 0 ? "today" : d === 1 ? "yesterday" : d < 60 ? d + " days ago" : new Date(iso).toLocaleDateString(); };
+
+function refreshPro() {
+  const pro = licence.isPro(), b = $("licBtn");
+  b.textContent = pro ? "✓ Pro" : "Enter key"; b.classList.toggle("pro", pro);
+  b.setAttribute("aria-label", pro ? "PaperX Pro is active. Manage licence" : "Enter licence key");
+  document.querySelectorAll("#toolnav .lock").forEach(l => l.hidden = pro);
+}
+function renderDevices(listEl, devices, onRemove) {
+  listEl.innerHTML = "";
+  devices.slice().sort((a, b) => new Date(b.lastSeen) - new Date(a.lastSeen)).forEach(d => {
+    const li = document.createElement("li"), me = d.id === licence.deviceId();
+    const nm = document.createElement("div"); nm.innerHTML = `<b></b><small></small>`;
+    nm.querySelector("b").textContent = d.name + (me ? " · this browser" : "");
+    nm.querySelector("small").textContent = "Last used " + ago(d.lastSeen);
+    const rm = document.createElement("button"); rm.type = "button"; rm.className = "btn ghost sm"; rm.textContent = "Remove";
+    rm.setAttribute("aria-label", "Remove " + d.name);
+    rm.addEventListener("click", () => onRemove(d, rm));
+    li.append(nm, rm); listEl.appendChild(li);
+  });
+}
+async function loadDevices() {
+  const list = $("devList"); msg("devMsg", "");
+  try {
+    const r = await licence.devices();
+    if (!r.ok) { msg("devMsg", "Couldn't load your devices.", "err"); return; }
+    $("devCount").textContent = `(${r.devices.length} of ${r.max || MAX_DEVICES})`;
+    renderDevices(list, r.devices, async (d, b) => {
+      const me = d.id === licence.deviceId();
+      if (me && !confirm("Remove PaperX Pro from this browser? You can enter your key again later.")) return;
+      b.disabled = true;
+      try { await licence.removeDevice(d.id); if (me) { showView(); msg("licMsg", "PaperX Pro was removed from this browser."); } else loadDevices(); }
+      catch (e) { b.disabled = false; msg("devMsg", e.message, "err"); }
+    });
+  } catch (e) { list.innerHTML = ""; msg("devMsg", e.message, "err"); }
+}
+function showView() {
+  const pro = licence.isPro();
+  dlg.querySelector('[data-view="enter"]').hidden = pro;
+  dlg.querySelector('[data-view="pro"]').hidden = !pro;
+  $("limitBox").hidden = true;
+  if (pro) { const k = licence.key(); $("licShown").textContent = k.slice(0, 7) + "••••-••••-" + k.slice(-4); loadDevices(); }
+}
+function openLicence() {
+  msg("licMsg", ""); msg("resendMsg", ""); $("testNote").hidden = !licence.testMode;
+  showView();
+  if (!dlg.open) dlg.showModal();
+  if (!licence.isPro()) $("licKey").focus();
+}
+async function tryActivate() {
+  const go = $("licGo"); go.disabled = true; msg("licMsg", "Checking…"); $("limitBox").hidden = true;
+  try {
+    const r = await licence.activate($("licKey").value);
+    if (r.ok) { $("licKey").value = ""; showView(); msg("devMsg", "✓ Unlocked. All tools are ready.", "ok"); return; }
+    msg("licMsg", ERR[r.error] || "That key couldn't be activated.", "err");
+    if (r.error === "limit") {
+      $("limitBox").hidden = false;
+      renderDevices($("limitList"), r.devices || [], async (d, b) => {
+        b.disabled = true;
+        try { await licence.removeDevice(d.id, r.key); await tryActivate(); } catch (e) { b.disabled = false; msg("licMsg", e.message, "err"); }
+      });
+    }
+  } catch (e) { msg("licMsg", e.message, "err"); }
+  finally { go.disabled = false; }
+}
+$("licForm").addEventListener("submit", ev => { ev.preventDefault(); tryActivate(); });
+$("resendForm").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  try {
+    const r = await licence.resend($("resendEmail").value);
+    if (!r.ok) msg("resendMsg", ERR[r.error] || "Couldn't send right now.", "err");
+    else msg("resendMsg", "If that email has a PaperX purchase, we've sent the key to it. Check your spam folder too.", "ok");
+  } catch (e) { msg("resendMsg", e.message, "err"); }
+});
+$("licBtn").addEventListener("click", openLicence);
+$("licClose").addEventListener("click", () => dlg.close());
+document.addEventListener("click", e => { if (e.target.closest("[data-open-lic]")) openLicence(); });
+document.querySelectorAll("[data-cfg=price]").forEach(el => el.textContent = CFG.price || "$4.99");
+
+refreshPro();
 setTool(location.hash.slice(1));
+licence.revalidate().then(r => { if (r && r.ok === false && r.error) { setTool(state.tool); status(ERR[r.error] || "Your licence is no longer active on this browser.", "err"); } });

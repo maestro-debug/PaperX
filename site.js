@@ -74,7 +74,8 @@
       const d = document.createElement(id ? "a" : "div"); d.className = "tool" + (id ? "" : " soon");
       if (id) d.href = "app.html#" + id;
       d.innerHTML = `<span class="tag"></span><svg viewBox="0 0 24 24" aria-hidden="true">${icons[ic]}</svg><b></b><p></p>`;
-      d.querySelector(".tag").textContent = id ? "Ready" : "Soon"; d.querySelector("b").textContent = name; d.querySelector("p").textContent = desc;
+      const freeIds = (window.PAPERX && window.PAPERX.freeTools) || ["merge","split","organise","img2pdf","pdf2img"];
+      d.querySelector(".tag").textContent = !id ? "Soon" : freeIds.includes(id) ? "Free" : "Pro"; if (id && !freeIds.includes(id)) d.querySelector(".tag").classList.add("pro"); d.querySelector("b").textContent = name; d.querySelector("p").textContent = desc;
       grid.appendChild(d);
     });
   };
