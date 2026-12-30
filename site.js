@@ -44,30 +44,33 @@
     water:'<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/>'
   };
   const tools = [
-    ["Merge PDF","Combine several PDFs into one.","merge","organise"],
-    ["Split PDF","Extract pages or split into files.","split","organise"],
-    ["Organise pages","Reorder, delete or insert pages.","pages","organise"],
-    ["Rotate","Turn pages the right way up.","rotate","organise"],
+    ["Merge PDF","Combine several PDFs into one.","merge","organise","merge"],
+    ["Split PDF","Extract pages or split into files.","split","organise","split"],
+    ["Organise pages","Reorder, rotate or delete pages.","pages","organise","organise"],
+    ["Rotate","Turn pages the right way up.","rotate","organise","organise"],
     ["Compress","Shrink file size for email and upload.","compress","optimise"],
     ["Edit PDF","Add text, shapes, images and notes.","edit","edit"],
     ["Sign","Draw, type or upload your signature.","sign","edit"],
-    ["Watermark","Stamp text or a logo on every page.","water","edit"],
+    ["Watermark","Stamp text across every page.","water","edit","watermark"],
+    ["Page numbers","Number every page.","pages","edit","numbers"],
     ["Redact","Permanently remove sensitive content.","redact","security"],
     ["Protect & unlock","Add or remove a password.","lock","security"],
     ["OCR","Make scanned PDFs searchable.","ocr","optimise"],
     ["PDF ⇄ Word","Convert to and from .docx.","convert","convert"],
     ["PDF ⇄ Excel","Convert to and from .xlsx.","convert","convert"],
     ["PDF ⇄ PowerPoint","Convert to and from .pptx.","convert","convert"],
-    ["PDF ⇄ Images","JPG and PNG to PDF, and back.","image","convert"],
+    ["Images → PDF","JPG, PNG and more into one PDF.","image","convert","img2pdf"],
+    ["PDF → Images","Every page as JPG or PNG.","image","convert","pdf2img"],
     ["Any doc → PDF","Text, HTML, ODT and more.","convert","convert"]
   ];
   const grid = $("tools");
   const render = cat => {
     grid.innerHTML = "";
-    tools.filter(t => cat === "all" || t[3] === cat).forEach(([name, desc, ic, cat2]) => {
-      const d = document.createElement("div"); d.className = "tool";
+    tools.filter(t => cat === "all" || t[3] === cat).forEach(([name, desc, ic, cat2, id]) => {
+      const d = document.createElement(id ? "a" : "div"); d.className = "tool" + (id ? "" : " soon");
+      if (id) d.href = "app.html#" + id;
       d.innerHTML = `<span class="tag"></span><svg viewBox="0 0 24 24" aria-hidden="true">${icons[ic]}</svg><b></b><p></p>`;
-      d.querySelector(".tag").textContent = cat2; d.querySelector("b").textContent = name; d.querySelector("p").textContent = desc;
+      d.querySelector(".tag").textContent = id ? "Ready" : "Soon"; d.querySelector("b").textContent = name; d.querySelector("p").textContent = desc;
       grid.appendChild(d);
     });
   };
@@ -83,11 +86,9 @@
   const drop = $("drop"), input = $("file"), out = $("suggest");
   const suggestFor = name => {
     const ext = (name.split(".").pop() || "").toLowerCase();
-    if (ext === "pdf") return ["Edit", "Compress", "Merge", "Split", "Sign", "Redact", "PDF → Word", "PDF → Images"];
-    if (["doc","docx","odt","rtf","txt"].includes(ext)) return ["Word → PDF", "Any doc → PDF"];
-    if (["xls","xlsx","ods","csv"].includes(ext)) return ["Excel → PDF"];
-    if (["ppt","pptx","odp"].includes(ext)) return ["PowerPoint → PDF"];
-    if (["jpg","jpeg","png","webp","heic","gif"].includes(ext)) return ["Images → PDF", "Compress"];
+    if (ext === "pdf") return ["Merge|merge", "Split|split", "Organise pages|organise", "PDF → Images|pdf2img", "Page numbers|numbers", "Watermark|watermark"];
+    if (["doc","docx","odt","rtf","txt","xls","xlsx","ods","csv","ppt","pptx","odp"].includes(ext)) return ["Office conversion is coming soon"];
+    if (["jpg","jpeg","png","webp","gif","bmp"].includes(ext)) return ["Images → PDF|img2pdf"];
     return [];
   };
   const show = file => {
@@ -96,7 +97,11 @@
     const lbl = document.createElement("div"); lbl.className = "small"; lbl.style.width = "100%";
     lbl.textContent = s.length ? `“${file.name}” — PaperX can:` : `“${file.name}” isn't a supported type yet.`;
     out.appendChild(lbl);
-    s.forEach(t => { const sp = document.createElement("span"); sp.textContent = t; out.appendChild(sp); });
+    s.forEach(t => {
+      const [label, id] = t.split("|");
+      const el = document.createElement(id ? "a" : "span"); el.textContent = label; if (id) el.href = "app.html#" + id;
+      out.appendChild(el);
+    });
   };
   if (drop) {
     ["dragenter","dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
