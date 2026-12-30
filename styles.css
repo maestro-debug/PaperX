@@ -172,3 +172,44 @@ footer a{margin-right:18px;text-decoration:none}footer a:hover{color:var(--fg)}
 .keybox code{font:600 clamp(17px,4.6vw,24px)/1.3 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.05em;word-break:break-all}
 .keybox .btn.ghost{margin:0}
 .thanks .steps{text-align:left;max-width:440px;margin:28px auto;color:var(--muted)}
+
+
+/* ---------- Legal + success pages (body.doc): same look as the landing page ---------- */
+.doc{--bg:#ffffff;--fg:#0a0a0b;--muted:#6b6f78;--faint:#9a9ea6;--line:#ececee;--card:#ffffff;--tint:#f7f7f8;--accent:#4f46e5;--soft:#f1f0fe;background:var(--bg);color:var(--fg)}
+@media (prefers-color-scheme:dark){.doc{--bg:#0a0a0b;--fg:#f4f4f5;--muted:#a1a1aa;--faint:#71717a;--line:#1f1f23;--card:#0f0f11;--tint:#131316;--accent:#8b85ff;--soft:#17162a}}
+.doc .wrap{max-width:1120px;padding:0 28px}
+.doc nav{padding:18px 0;border-bottom:1px solid var(--line)}
+.doc .brand{font-size:18px;gap:9px}.doc .brand i{width:17px;height:21px;border-radius:3px}
+.doc nav .links{display:flex;align-items:center;gap:26px}
+.doc nav .links a{margin:0;font-size:14px;color:var(--muted)}
+.doc nav .links a.cta{color:var(--bg)!important;background:var(--fg);padding:8px 15px;border-radius:9px;font-weight:500!important}
+.doc .legal{padding-top:48px}
+.doc .legal h1{font-weight:650;letter-spacing:-.04em}
+.doc .legal .box{background:var(--tint);border-color:var(--line)}
+.doc .btn{font-size:15px;font-weight:500;border-radius:10px}
+.doc .keybox{background:var(--tint)}
+.doc footer{font-size:13px;color:var(--faint)}
+.doc footer > div:first-child,footer > div:first-child{display:flex;flex-wrap:wrap;gap:8px 18px;min-width:0}
+footer a{margin-right:0;overflow-wrap:anywhere}
+.doc footer a{color:var(--muted)}
+.legal a,.legal p,.legal li{overflow-wrap:anywhere}
+@media (max-width:680px){
+  .doc .wrap{padding:0 20px}
+  .doc nav{padding:14px 0}
+  .doc nav .links{gap:16px}
+  .doc .legal{padding-top:28px}
+  .doc .legal h2{font-size:18px;margin-top:28px}
+  .legal ul{padding-left:18px}
+  .thanks{padding-top:28px}
+  .keybox{padding:14px}
+  .thanks .actions .btn{width:100%;text-align:center}
+}
+
+/* ---------- Touch devices: bigger targets, no zoom-on-focus (iOS zooms inputs under 16px) ---------- */
+@media (pointer:coarse){
+  input:not([type=checkbox]):not([type=radio]):not([type=color]),select,textarea{font-size:16px!important}
+  .icon{min-width:40px;min-height:40px}
+  .handle{width:24px;height:24px;right:-12px;bottom:-12px}
+  .opts fieldset label{min-height:32px}
+  summary{padding-top:4px;padding-bottom:4px}
+}

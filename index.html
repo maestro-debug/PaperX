@@ -142,7 +142,15 @@
 }
 @media (max-width:680px){
   .home .wrap,.home nav{padding-inline:20px}
+  .home nav .links{gap:18px}
   .home nav .links a:not(.navcta){display:none}
+  .home nav .links a[href="#pricing"]{display:inline}
+  .home nav .links a.navcta{display:inline-block}
+  .home .shead{margin-bottom:24px}
+  .home .shead > .tabs{width:100%;-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}
+  .home .ctas .btn{flex:1 1 150px;text-align:center}
+  .home .plan{padding:26px 22px}
+  .home summary{padding:18px 32px 18px 0}
   .home .hero{padding-top:56px}
   .home section{padding-top:84px}
   .home .plans{grid-template-columns:1fr}
@@ -158,6 +166,12 @@
   .home .drop{margin-top:44px;padding:32px 18px}
   .home .closing{margin-top:84px;padding:48px 20px}
   .home footer > div:first-child{gap:8px 16px}
+}
+@media (max-width:360px){
+  .home .wrap,.home nav{padding-inline:16px}
+  .home .grid{grid-template-columns:1fr}
+  .home .meta{gap:6px 14px}
+  .home nav .links a[href="#pricing"]{display:none}
 }
 @media (prefers-reduced-motion:reduce){.home *{transition:none!important}html{scroll-behavior:auto}}
 </style></head>

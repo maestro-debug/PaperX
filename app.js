@@ -181,6 +181,17 @@ function setTool(id) {
   if (id === "batch") batchSub();
   $("upsell").hidden = true;
   document.querySelectorAll("#toolnav a").forEach(a => a.setAttribute("aria-current", a.dataset.tool === id ? "page" : "false"));
+  requestAnimationFrame(centerToolChip);
+  status(""); render();
+}
+/* On phones the tool list is a horizontal strip: scroll the current tool into view without moving the page. */
+function centerToolChip() {
+  const nav = $("toolnav"), a = nav && nav.querySelector('[aria-current="page"]');
+  if (!a || nav.scrollWidth <= nav.clientWidth + 1) return;
+  const left = nav.scrollLeft + a.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - a.offsetWidth) / 2;
+  nav.scrollTo({ left: Math.max(0, left), behavior: centerToolChip.ready ? "smooth" : "auto" });
+  centerToolChip.ready = true;
+});
   status(""); render();
 }
 
@@ -950,6 +961,8 @@ const drop = $("drop"), input = $("file");
 ["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
 ["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
 drop.addEventListener("drop", e => addFiles(e.dataTransfer.files));
+drop.addEventListener("click", e => { if (!e.target.closest("label,input,button,a")) input.click(); });
+if (matchMedia("(pointer:coarse)").matches) { const s = drop.querySelector("strong"); if (s) s.textContent = "Tap to choose files"; }
 input.addEventListener("change", () => { addFiles(input.files); input.value = ""; });
 $("camInput").addEventListener("change", ev => { addFiles(ev.target.files); ev.target.value = ""; });
 $("opts").addEventListener("change", e => { if (e.target.id === "o-bact") batchSub(); });
