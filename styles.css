@@ -111,3 +111,11 @@ footer a{margin-right:18px;text-decoration:none}footer a:hover{color:var(--fg)}
 .inks{margin-left:auto;display:flex;gap:6px}.inks button{width:24px;height:24px;border-radius:50%;border:2px solid var(--line);cursor:pointer}
 .sigpad{width:100%;aspect-ratio:3/1;background:#fff;border:1px dashed var(--line);border-radius:12px;touch-action:none;cursor:crosshair;margin-top:10px}
 .sig-type{margin-top:6px}
+
+.editor[data-mode="redact"] .edit-only{display:none}
+.editor:not([data-mode="redact"]) .redact-only{display:none}
+.findbar{display:flex;gap:6px;flex:1;min-width:240px}
+.findbar input{flex:1;min-width:0;font:inherit;font-size:14px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 11px}
+.el-redact{outline:1px solid #555}
+.opts fieldset input[type=checkbox],.opts fieldset input[type=radio]{accent-color:var(--accent)}
+.toolnav{flex-wrap:wrap;overflow:visible}

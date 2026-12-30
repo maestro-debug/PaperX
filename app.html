@@ -15,11 +15,13 @@
   <p class="small" id="hint"></p>
   <div id="editor" class="editor" hidden>
     <div class="etools" role="toolbar" aria-label="Add to page">
-      <button type="button" class="chip add-text">T&nbsp; Text</button>
-      <button type="button" class="chip add-sig">✍&nbsp; Signature</button>
-      <label class="chip">🖼&nbsp; Image<input type="file" class="add-img-input" accept="image/*" hidden></label>
-      <button type="button" class="chip add-white">▭&nbsp; White-out</button>
-      <button type="button" class="chip add-hl">▬&nbsp; Highlight</button>
+      <button type="button" class="chip add-text edit-only">T&nbsp; Text</button>
+      <button type="button" class="chip add-sig edit-only">✍&nbsp; Signature</button>
+      <label class="chip edit-only">🖼&nbsp; Image<input type="file" class="add-img-input" accept="image/*" hidden></label>
+      <button type="button" class="chip add-white edit-only">▭&nbsp; White-out</button>
+      <button type="button" class="chip add-hl edit-only">▬&nbsp; Highlight</button>
+      <button type="button" class="chip add-redact redact-only">■&nbsp; Redact area</button>
+      <form class="findbar redact-only" id="findForm"><input type="search" id="findText" placeholder="Find text to redact, e.g. a name" aria-label="Text to redact"><button type="submit" class="chip">Find &amp; mark</button></form>
     </div>
     <div class="props opts" hidden></div>
     <div class="pnav"><button type="button" class="icon prev" aria-label="Previous page">←</button><span class="pg small"></span><button type="button" class="icon next" aria-label="Next page">→</button></div>

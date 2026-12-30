@@ -159,3 +159,43 @@ export async function applyEdits(PDFLib, bytes, edits) {
   }
   return doc.save();
 }
+
+/* ---------- Stage 3 ---------- */
+
+/* Redaction: pages listed in `raster` (Map pageIndex -> {jpg, width, height}) are replaced by flattened images.
+   Other pages are copied unchanged. Document metadata is cleared. */
+export async function buildRedacted(PDFLib, bytes, raster) {
+  const src = await load(PDFLib, bytes);
+  const out = await PDFLib.PDFDocument.create();
+  const n = src.getPageCount();
+  const copies = await out.copyPages(src, [...Array(n).keys()].filter(i => !raster.has(i)));
+  let c = 0;
+  for (let i = 0; i < n; i++) {
+    if (raster.has(i)) {
+      const r = raster.get(i), img = await out.embedJpg(r.jpg);
+      const page = out.addPage([r.width, r.height]);
+      page.drawImage(img, { x: 0, y: 0, width: r.width, height: r.height });
+    } else out.addPage(copies[c++]);
+  }
+  out.setTitle(""); out.setAuthor(""); out.setSubject(""); out.setKeywords([]); out.setCreator("PaperX"); out.setProducer("PaperX");
+  return out.save();
+}
+
+/* OCR: add invisible, searchable text. pagesWords: [[{text, x, y, w, h}]] in PDF points (x,y = bottom-left). */
+export async function ocrOverlay(PDFLib, bytes, pagesWords) {
+  const doc = await load(PDFLib, bytes);
+  const font = await doc.embedFont(PDFLib.StandardFonts.Helvetica);
+  const ok = new Map();
+  const clean = t => [...t].filter(ch => { if (!ok.has(ch)) { try { font.encodeText(ch); ok.set(ch, true); } catch { ok.set(ch, false); } } return ok.get(ch); }).join("");
+  const pages = doc.getPages();
+  pagesWords.forEach((words, i) => {
+    const page = pages[i]; if (!page || !words) return;
+    for (const w of words) {
+      const t = clean(w.text || "").trim(); if (!t || w.w <= 0 || w.h <= 0) continue;
+      const unit = font.widthOfTextAtSize(t, 1);
+      const size = Math.max(1, Math.min(w.h * 1.15, unit ? w.w / unit : w.h));
+      page.drawText(t + " ", { x: w.x, y: w.y + w.h * 0.12, size, font, opacity: 0 });
+    }
+  });
+  return doc.save();
+}

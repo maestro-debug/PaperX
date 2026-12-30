@@ -52,6 +52,7 @@ export function createEditor({ root, getPdfjs, onChange }) {
   function addBox(kind) {
     add(kind === "white"
       ? { type: "rect", kind, x: 0.3, y: 0.3, w: 0.3, h: 0.05, color: "#ffffff", opacity: 1 }
+      : kind === "redact" ? { type: "rect", kind, x: 0.3, y: 0.3, w: 0.3, h: 0.03, color: "#000000", opacity: 1 }
       : { type: "rect", kind, x: 0.3, y: 0.3, w: 0.3, h: 0.025, color: "#ffeb3b", opacity: 0.4 });
   }
   function addImage(dataUrl, natW, natH, kind = "image") {
@@ -74,7 +75,7 @@ export function createEditor({ root, getPdfjs, onChange }) {
         d.style.fontSize = e.size * scale + "px"; d.style.color = e.color; d.textContent = e.text;
       } else {
         d.style.width = e.w * W + "px"; d.style.height = e.h * H + "px";
-        if (e.type === "rect") { d.style.background = e.color; d.style.opacity = e.kind === "white" ? 1 : e.opacity; }
+        if (e.type === "rect") { d.style.background = e.color; d.style.opacity = e.kind === "highlight" ? e.opacity : 1; }
         else { const im = document.createElement("img"); im.src = e.src; im.alt = ""; im.draggable = false; d.appendChild(im); }
         const hdl = document.createElement("span"); hdl.className = "handle"; hdl.setAttribute("aria-hidden", "true"); d.appendChild(hdl);
       }
@@ -153,7 +154,24 @@ export function createEditor({ root, getPdfjs, onChange }) {
     return out;
   }
 
+  /* Fractions (top-left origin) for boxes of one kind, e.g. redactions */
+  function exportBoxes(kind) { return els.filter(e => e.kind === kind).map(e => ({ page: e.page, x: e.x, y: e.y, w: e.w, h: e.h })); }
+
+  /* Find text on every page and add redaction boxes over each match */
+  async function markText(term) {
+    if (!doc) return 0;
+    const lib = await getPdfjs(); let n = 0;
+    for (let p = 0; p < doc.numPages; p++) {
+      for (const b of await findTextBoxes(lib, await doc.getPage(p + 1), term)) {
+        els.push({ id: ++uid, page: p, type: "rect", kind: "redact", color: "#000000", opacity: 1, ...b }); n++;
+      }
+    }
+    drawEls(); changed();
+    return n;
+  }
+
   /* ---------- Toolbar wiring ---------- */
+  $(".add-redact").addEventListener("click", () => addBox("redact"));
   $(".prev").addEventListener("click", () => show(pageIdx - 1));
   $(".next").addEventListener("click", () => show(pageIdx + 1));
   $(".add-text").addEventListener("click", addText);
@@ -162,7 +180,8 @@ export function createEditor({ root, getPdfjs, onChange }) {
   stage.addEventListener("pointerdown", ev => { if (ev.target === canvas || ev.target === layer) select(null); });
   let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => doc && show(pageIdx), 200); });
 
-  return { load, reset, addImage, count: () => els.length, exportEdits, hasDoc: () => !!doc };
+  async function exportEditsSafe() { return exportEdits(); }
+  return { load, reset, addImage, count: () => els.length, exportEdits: exportEditsSafe, exportBoxes, markText, hasDoc: () => !!doc };
 }
 
 /* ---------- Helpers shared with the app ---------- */
@@ -217,4 +236,41 @@ export function signaturePad(dlg) {
     cancel.onclick = () => finish(null);
     dlg.oncancel = () => finish(null);
   });
+}
+
+/* Boxes (fractions of the page, top-left origin) covering every match of `term` on a pdf.js page.
+   Matches can span several text items on the same line. */
+export async function findTextBoxes(lib, page, term) {
+  term = (term || "").trim().toLowerCase().replace(/\s+/g, " "); if (!term) return [];
+  const vp = page.getViewport({ scale: 1 }), tc = await page.getTextContent(), lines = [];
+  for (const it of tc.items) {
+    if (!it.str) continue;
+    const tx = lib.Util.transform(vp.transform, it.transform), fh = Math.hypot(tx[2], tx[3]) || 10;
+    const w = (it.width || 0) * vp.scale, it2 = { str: it.str, x: tx[4], y: tx[5], w, fh };
+    let ln = lines.find(l => Math.abs(l.y - it2.y) < Math.max(1.5, Math.min(l.fh, fh) * 0.5));
+    if (!ln) { ln = { y: it2.y, fh, items: [] }; lines.push(ln); }
+    ln.items.push(it2); ln.fh = Math.max(ln.fh, fh);
+  }
+  const out = [];
+  for (const ln of lines) {
+    ln.items.sort((a, b) => a.x - b.x);
+    let str = "", x0 = [], x1 = [], end = null;
+    for (const it of ln.items) {
+      if (end !== null && it.x - end > it.fh * 0.15 && !/\s$/.test(str) && !/^\s/.test(it.str)) { str += " "; x0.push(end); x1.push(it.x); }
+      const L = it.str.length;
+      for (let k = 0; k < L; k++) { str += it.str[k]; x0.push(it.x + it.w * k / L); x1.push(it.x + it.w * (k + 1) / L); }
+      end = it.x + it.w;
+    }
+    // collapse whitespace while keeping the index map
+    let norm = "", map = [];
+    for (let i = 0; i < str.length; i++) { const ch = /\s/.test(str[i]) ? " " : str[i].toLowerCase(); if (ch === " " && norm.endsWith(" ")) continue; norm += ch; map.push(i); }
+    let idx = norm.indexOf(term);
+    while (idx >= 0) {
+      const a = map[idx], b = map[idx + term.length - 1];
+      const left = x0[a] - 1, right = x1[b] + 1, top = ln.y - ln.fh * 0.9, h = ln.fh * 1.15;
+      out.push({ x: Math.max(0, left / vp.width), y: Math.max(0, top / vp.height), w: (right - left) / vp.width, h: h / vp.height });
+      idx = norm.indexOf(term, idx + term.length);
+    }
+  }
+  return out;
 }

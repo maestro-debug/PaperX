@@ -47,22 +47,26 @@
     ["Merge PDF","Combine several PDFs into one.","merge","organise","merge"],
     ["Split PDF","Extract pages or split into files.","split","organise","split"],
     ["Organise pages","Reorder, rotate or delete pages.","pages","organise","organise"],
-    ["Rotate","Turn pages the right way up.","rotate","organise","organise"],
     ["Compress","Shrink file size for email and upload.","compress","optimise","compress"],
     ["Edit PDF","Add text, images, white-out and highlights.","edit","edit","edit"],
     ["Sign","Draw or type your signature.","sign","edit","sign"],
     ["Watermark","Stamp text across every page.","water","edit","watermark"],
     ["Page numbers","Number every page.","pages","edit","numbers"],
-    ["Redact","Permanently remove sensitive content.","redact","security"],
-    ["Protect & unlock","Add or remove a password.","lock","security"],
-    ["OCR","Make scanned PDFs searchable.","ocr","optimise"],
-    ["PDF ⇄ Word","Convert to and from .docx.","convert","convert"],
-    ["PDF ⇄ Excel","Convert to and from .xlsx.","convert","convert"],
-    ["PDF ⇄ PowerPoint","Convert to and from .pptx.","convert","convert"],
+    ["Redact","Permanently remove sensitive content.","redact","security","redact"],
+    ["Protect","Add a password (AES-256).","lock","security","protect"],
+    ["Unlock","Remove a password or restrictions.","lock","security","unlock"],
+    ["OCR","Make scans and photos searchable.","ocr","optimise","ocr"],
+    ["PDF → Word","Editable .docx from any PDF.","convert","convert","pdf2word"],
+    ["Word → PDF",".docx and .odt to PDF.","convert","convert","word2pdf"],
+    ["PDF → Excel","Tables into a spreadsheet.","convert","convert","pdf2excel"],
+    ["Excel → PDF",".xlsx and .csv to PDF.","convert","convert","excel2pdf"],
+    ["PDF → PowerPoint","Every page as a slide.","convert","convert","pdf2ppt"],
+    ["PowerPoint → PDF",".pptx to PDF.","convert","convert","ppt2pdf"],
     ["Images → PDF","JPG, PNG and more into one PDF.","image","convert","img2pdf"],
     ["PDF → Images","Every page as JPG or PNG.","image","convert","pdf2img"],
-    ["Any doc → PDF","Text, HTML, ODT and more.","convert","convert"]
+    ["Any file → PDF","Text, Markdown, HTML, RTF and more.","convert","convert","any2pdf"]
   ];
+
   const grid = $("tools");
   const render = cat => {
     grid.innerHTML = "";
@@ -86,9 +90,13 @@
   const drop = $("drop"), input = $("file"), out = $("suggest");
   const suggestFor = name => {
     const ext = (name.split(".").pop() || "").toLowerCase();
-    if (ext === "pdf") return ["Edit|edit", "Sign|sign", "Compress|compress", "Merge|merge", "Split|split", "Organise pages|organise", "PDF → Images|pdf2img", "Page numbers|numbers", "Watermark|watermark"];
-    if (["doc","docx","odt","rtf","txt","xls","xlsx","ods","csv","ppt","pptx","odp"].includes(ext)) return ["Office conversion is coming soon"];
-    if (["jpg","jpeg","png","webp","gif","bmp"].includes(ext)) return ["Images → PDF|img2pdf"];
+    if (ext === "pdf") return ["Edit|edit", "Sign|sign", "Compress|compress", "Merge|merge", "Split|split", "Redact|redact", "Protect|protect", "PDF → Word|pdf2word", "PDF → Excel|pdf2excel", "OCR|ocr"];
+    if (["docx","odt"].includes(ext)) return ["Word → PDF|word2pdf"];
+    if (["xlsx","csv"].includes(ext)) return ["Excel → PDF|excel2pdf"];
+    if (ext === "pptx") return ["PowerPoint → PDF|ppt2pdf"];
+    if (["doc","xls","ppt"].includes(ext)) return ["Save as .docx, .xlsx or .pptx first"];
+    if (["jpg","jpeg","png","webp","gif","bmp"].includes(ext)) return ["Images → PDF|img2pdf", "OCR|ocr"];
+    if (["txt","md","markdown","html","htm","rtf","json","xml","log"].includes(ext)) return ["Any file → PDF|any2pdf"];
     return [];
   };
   const show = file => {
