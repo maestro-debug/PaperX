@@ -13,9 +13,11 @@ export async function getCustomerEmail(customerId) {
   return (j.data && j.data.email) || null;
 }
 
+export const emailEnabled = () => !!(env("RESEND_API_KEY") && env("EMAIL_FROM"));
+
 export async function sendKeyEmail(to, keys) {
   const apiKey = env("RESEND_API_KEY"), from = env("EMAIL_FROM");
-  if (!apiKey || !from) { console.warn("Email not configured: RESEND_API_KEY / EMAIL_FROM missing"); return; }
+  if (!apiKey || !from) { console.warn("Email not configured: RESEND_API_KEY / EMAIL_FROM missing"); return false; }
   const appUrl = env("APP_URL") || "https://YOUR-SITE.netlify.app/app.html";
   const r = await fetch("https://api.resend.com/emails", {
     method: "POST",
@@ -23,4 +25,5 @@ export async function sendKeyEmail(to, keys) {
     body: JSON.stringify({ from, to: [to], subject: "Your PaperX Pro licence key", html: keyEmailHtml(keys, appUrl), text: `Your PaperX licence key: ${keys.join(", ")}\n\nOpen PaperX (${appUrl}), tap Enter key and paste it. Works on up to 5 devices.` })
   });
   if (!r.ok) throw new Error(`Resend ${r.status}: ${await r.text()}`);
+  return true;
 }

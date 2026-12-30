@@ -607,7 +607,8 @@ const ERR = {
   invalid: "We couldn't find that key. Check it against your purchase email.",
   revoked: "This key is no longer active, usually because the order was refunded. Contact us if you think this is a mistake.",
   limit: `This key is already active on ${MAX_DEVICES} devices.`,
-  email: "Enter a valid email address."
+  email: "Enter a valid email address.",
+  noemail: `We can't email keys automatically yet. Email ${CFG.supportEmail || "support"} with the email address you used at checkout and we'll send your key.`
 };
 const msg = (id, text, kind = "") => { const el = $(id); el.textContent = text; el.className = "licmsg " + kind; };
 const ago = iso => { const d = Math.round((Date.now() - new Date(iso)) / 864e5); return d <= 0 ? "today" : d === 1 ? "yesterday" : d < 60 ? d + " days ago" : new Date(iso).toLocaleDateString(); };

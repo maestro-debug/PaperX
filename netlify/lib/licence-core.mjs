@@ -57,7 +57,9 @@ export async function handlePaddleEvent(store, event, deps) {
       const h = emailHash(email), rec = (await store.get(`email/${h}`, { type: "json" })) || { keys: [] };
       if (!rec.keys.includes(key)) rec.keys.push(key);
       await store.setJSON(`email/${h}`, rec);
-      try { await sendKeyEmail(email, [key]); } catch (e) { console.error("Key email failed", e); }  // key is still shown on the success page
+      let sent = false;
+      try { sent = (await sendKeyEmail(email, [key])) === true; } catch (e) { console.error("Key email failed", e); }  // key is still shown on the success page
+      if (sent) { const r = await store.get(`key/${key}`, { type: "json" }); r.emailed = true; await store.setJSON(`key/${key}`, r); }
     }
     return { handled: true, key };
   }
@@ -78,10 +80,11 @@ export async function handlePaddleEvent(store, event, deps) {
 
 /* ---------- Requests from the PaperX app ---------- */
 export async function handleLicenceAction(store, body, deps = {}) {
-  const { sendKeyEmail, now = Date.now } = deps;
+  const { sendKeyEmail, emailEnabled = () => true, now = Date.now } = deps;
   const action = body && body.action;
 
   if (action === "resend") {
+    if (!emailEnabled()) return { ok: false, error: "noemail" };
     const email = String(body.email || "").trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return { ok: false, error: "email" };
     const h = emailHash(email), rec = await store.get(`email/${h}`, { type: "json" });
@@ -101,7 +104,7 @@ export async function handleLicenceAction(store, body, deps = {}) {
     if (!t) return { ok: false, error: "pending" };     // webhook hasn't arrived yet; page retries
     if (now() - new Date(t.createdAt).getTime() > CLAIM_WINDOW_MS) return { ok: false, error: "expired" };
     const rec = await store.get(`key/${t.key}`, { type: "json" });
-    return rec && rec.status === "active" ? { ok: true, key: t.key, emailed: !!rec.email } : { ok: false, error: "revoked" };
+    return rec && rec.status === "active" ? { ok: true, key: t.key, emailed: !!rec.emailed } : { ok: false, error: "revoked" };
   }
 
   const key = String(body && body.key || "");

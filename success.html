@@ -37,7 +37,7 @@
     try { r = await (await fetch(c.licenceApi || "/.netlify/functions/licence", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "claim", txn }) })).json(); }
     catch { r = { ok: false, error: "pending" }; }
     if (r.ok) {
-      $("lead").textContent = r.emailed ? "Here's your licence key. We've also emailed it to you." : "Here's your licence key. Save it somewhere safe.";
+      $("lead").textContent = r.emailed ? "Here's your licence key. We've also emailed it to you." : "Here's your licence key. Copy it and keep it somewhere safe, such as a note or password manager.";
       $("key").textContent = r.key; $("keybox").hidden = false; $("go").hidden = false; $("steps").hidden = false;
       $("activate").href = "app.html#key=" + encodeURIComponent(r.key);
       $("copy").addEventListener("click", async () => {
@@ -47,8 +47,8 @@
       return;
     }
     if (r.error === "pending" && tries < 20) { setTimeout(poll, tries < 5 ? 1500 : 3000); return; }
-    fail(r.error === "pending" ? "Your payment went through. Your key is taking longer than usual, so it will arrive by email in a few minutes."
-      : "Your payment went through. Your licence key has been emailed to you.");
+    fail(r.error === "pending" ? `Your payment went through, but your key is taking longer than usual. Refresh this page in a minute, or email ${c.supportEmail || "us"} with your order email.`
+      : `Your payment went through. If you don't have your key, email ${c.supportEmail || "us"} with your order email.`);
   }
   poll();
 })();
