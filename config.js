@@ -14,7 +14,7 @@ window.PAPERX = {
 
   /* Licence keys */
   licenceApi: "/.netlify/functions/licence",
-  licenceTestMode: false,                            // false = real licence server
+  licenceTestMode: true,                            // false = real licence server
   maxDevices: 5,
   freeTools: ["merge", "split", "organise", "img2pdf", "pdf2img"],
   maxTools: ["compare", "fillforms", "flatten", "crop", "metadata", "batch", "scan"],
