@@ -1,4 +1,5 @@
 import * as core from "./core.js";
+import { createEditor, imageFileToPng, signaturePad } from "./editor.js";
 const PDFLib = window.PDFLib;
 const $ = id => document.getElementById(id);
 
@@ -19,7 +20,10 @@ const TOOLS = {
   img2pdf:  { title: "Images to PDF", desc: "Turn JPG, PNG and other images into one PDF.", accept: IMG, multiple: true, min: 1, btn: "Create PDF" },
   pdf2img:  { title: "PDF to images", desc: "Save every page as a JPG or PNG image.", accept: PDF, btn: "Convert to images" },
   numbers:  { title: "Page numbers", desc: "Add page numbers to every page.", accept: PDF, btn: "Add numbers" },
-  watermark:{ title: "Watermark", desc: "Stamp text across every page.", accept: PDF, btn: "Add watermark" }
+  watermark:{ title: "Watermark", desc: "Stamp text across every page.", accept: PDF, btn: "Add watermark" },
+  compress: { title: "Compress PDF", desc: "Make PDFs smaller for email and upload.", accept: PDF, btn: "Compress PDF" },
+  edit:     { title: "Edit PDF", desc: "Add text, images, white-out and highlights.", accept: PDF, btn: "Save PDF", editor: true },
+  sign:     { title: "Sign PDF", desc: "Draw or type your signature and place it on the page.", accept: PDF, btn: "Save signed PDF", editor: true }
 };
 
 const OPTS = {
@@ -40,6 +44,11 @@ const OPTS = {
     <label class="field">Opacity <select id="o-op"><option value="0.1">Light</option><option value="0.18" selected>Medium</option><option value="0.35">Strong</option></select></label>
     <label class="field">Angle <select id="o-ang"><option value="45" selected>Diagonal</option><option value="0">Horizontal</option></select></label>`
 };
+
+OPTS.compress = `<fieldset><legend>Compression</legend>
+    <label><input type="radio" name="clevel" value="light" checked> Light — keeps text selectable</label>
+    <label><input type="radio" name="clevel" value="strong"> Strong — smallest file, pages become images</label></fieldset>
+    <label class="field">Strong quality <select id="o-cq"><option value="1.6|0.72">Balanced</option><option value="1.2|0.55">Smallest</option><option value="2|0.82">Better quality</option></select></label>`;
 
 const state = { tool: "merge", items: [], pages: [], busy: false };
 let uid = 0;
@@ -73,6 +82,8 @@ function setTool(id) {
   $("drop-hint").textContent = t.accept === PDF ? (t.multiple ? "PDF files" : "One PDF file") : "JPG, PNG, WebP, GIF or BMP";
   $("opts").innerHTML = OPTS[id] || ""; $("opts").hidden = !OPTS[id];
   $("run").textContent = t.btn;
+  editor.reset();
+  $("editor").dataset.mode = id;
   document.querySelectorAll("#toolnav a").forEach(a => a.setAttribute("aria-current", a.dataset.tool === id ? "page" : "false"));
   status(""); render();
 }
@@ -98,6 +109,11 @@ async function addFiles(list) {
     state.items.push(item);
   }
   if (state.tool === "organise" && state.items[0]) await buildThumbs(state.items[0]);
+  if (t.editor && state.items[0]) {
+    status("Opening PDF…");
+    try { await editor.load(state.items[0].bytes.slice(0)); }
+    catch (e) { console.error(e); state.items = []; status("This PDF couldn't be opened.", "err"); render(); return; }
+  }
   status(rejected ? `${rejected} file(s) skipped: wrong type.` : "");
   render();
 }
@@ -157,12 +173,12 @@ function render() {
       if (t.multiple) row.append(
         btn("↑", "Move up", () => { [state.items[i - 1], state.items[i]] = [state.items[i], state.items[i - 1]]; render(); }, i === 0),
         btn("↓", "Move down", () => { [state.items[i + 1], state.items[i]] = [state.items[i], state.items[i + 1]]; render(); }, i === state.items.length - 1));
-      row.append(btn("✕", "Remove", () => { state.items.splice(i, 1); if (!state.items.length) state.pages = []; render(); }));
+      row.append(btn("✕", "Remove", () => { state.items.splice(i, 1); if (!state.items.length) { state.pages = []; if (t.editor) editor.reset(); } render(); }));
       list.appendChild(row);
     });
   }
   const need = t.min || 1;
-  $("run").disabled = state.busy || state.items.length < need || (state.tool === "organise" && !state.pages.length);
+  $("run").disabled = state.busy || state.items.length < need || (state.tool === "organise" && !state.pages.length) || (!!t.editor && !editor.count());
   $("clear").hidden = !state.items.length;
   $("hint").textContent = t.multiple && state.items.length === 1 && need > 1 ? `Add at least ${need} files.` : "";
 }
@@ -227,6 +243,37 @@ async function run() {
       }), `${baseName(first.name)}-numbered.pdf`);
       return "Page numbers added.";
     }
+    case "compress": {
+      const level = document.querySelector('input[name="clevel"]:checked').value, before = first.size, name = baseName(first.name);
+      let out;
+      if (level === "light") out = await core.lightCompress(PDFLib, copy(first.bytes));
+      else {
+        const [sc, q] = (val("o-cq") || "1.6|0.72").split("|").map(Number);
+        const lib = await getPdfjs(), doc = await lib.getDocument({ data: copy(first.bytes) }).promise, pages = [];
+        for (let i = 1; i <= doc.numPages; i++) {
+          status(`Compressing page ${i} of ${doc.numPages}…`);
+          const page = await doc.getPage(i), vp1 = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: sc });
+          const cv = document.createElement("canvas"); cv.width = Math.floor(vp.width); cv.height = Math.floor(vp.height);
+          const ctx = cv.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cv.width, cv.height);
+          await page.render({ canvasContext: ctx, viewport: vp }).promise;
+          const blob = await new Promise(r => cv.toBlob(r, "image/jpeg", q));
+          pages.push({ jpg: await blob.arrayBuffer(), width: vp1.width, height: vp1.height });
+          cv.width = cv.height = 0;
+        }
+        doc.destroy();
+        out = await core.rasterToPdf(PDFLib, pages);
+      }
+      const after = out.byteLength, pct = Math.round((1 - after / before) * 100);
+      if (after >= before) return "!" + `This PDF is already well compressed (${fmtSize(before)}). ` + (level === "light" ? "Try Strong for a smaller file." : "No smaller file could be made.");
+      download(out, `${name}-compressed.pdf`);
+      return `${fmtSize(before)} → ${fmtSize(after)} (${pct}% smaller).`;
+    }
+    case "edit":
+    case "sign": {
+      status("Saving…");
+      download(await core.applyEdits(PDFLib, copy(first.bytes), await editor.exportEdits()), `${baseName(first.name)}-${t === "sign" ? "signed" : "edited"}.pdf`);
+      return "Saved.";
+    }
     case "watermark": {
       download(await core.addWatermark(PDFLib, copy(first.bytes), {
         text: val("o-text").trim(), size: clamp(val("o-wsize"), 10, 200, 56), opacity: clamp(val("o-op"), 0.05, 1, 0.18), angle: clamp(val("o-ang"), 0, 90, 45)
@@ -249,6 +296,16 @@ async function toEmbeddable(it) {
 }
 
 /* ---------- Wiring ---------- */
+const editor = createEditor({ root: $("editor"), getPdfjs, onChange: () => render() });
+const getSignature = signaturePad($("sigDlg"));
+$("editor").querySelector(".add-sig").addEventListener("click", async () => {
+  const sig = await getSignature(); if (sig) editor.addImage(sig.url, sig.w, sig.h, "sig");
+});
+$("editor").querySelector(".add-img-input").addEventListener("change", async ev => {
+  const f = ev.target.files[0]; ev.target.value = ""; if (!f) return;
+  try { const im = await imageFileToPng(f); editor.addImage(im.url, im.w, im.h, "image"); }
+  catch { status("That image couldn't be read.", "err"); }
+});
 const nav = $("toolnav");
 Object.entries(TOOLS).forEach(([id, t]) => { const a = document.createElement("a"); a.href = "#" + id; a.dataset.tool = id; a.textContent = t.title; nav.appendChild(a); });
 
@@ -257,10 +314,13 @@ const drop = $("drop"), input = $("file");
 ["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
 drop.addEventListener("drop", e => addFiles(e.dataTransfer.files));
 input.addEventListener("change", () => { addFiles(input.files); input.value = ""; });
-$("clear").addEventListener("click", () => { state.items = []; state.pages = []; status(""); render(); });
+$("clear").addEventListener("click", () => { state.items = []; state.pages = []; editor.reset(); status(""); render(); });
 $("run").addEventListener("click", async () => {
   state.busy = true; render(); status("Working…");
-  try { status("✓ " + (await run()) + " Your download has started.", "ok"); }
+  try {
+    const msg = await run();
+    if (msg.startsWith("!")) status(msg.slice(1)); else status("✓ " + msg + " Your download has started.", "ok");
+  }
   catch (e) { console.error(e); status(e.message || "Something went wrong.", "err"); }
   finally { state.busy = false; render(); }
 });

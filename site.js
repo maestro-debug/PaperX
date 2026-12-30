@@ -48,9 +48,9 @@
     ["Split PDF","Extract pages or split into files.","split","organise","split"],
     ["Organise pages","Reorder, rotate or delete pages.","pages","organise","organise"],
     ["Rotate","Turn pages the right way up.","rotate","organise","organise"],
-    ["Compress","Shrink file size for email and upload.","compress","optimise"],
-    ["Edit PDF","Add text, shapes, images and notes.","edit","edit"],
-    ["Sign","Draw, type or upload your signature.","sign","edit"],
+    ["Compress","Shrink file size for email and upload.","compress","optimise","compress"],
+    ["Edit PDF","Add text, images, white-out and highlights.","edit","edit","edit"],
+    ["Sign","Draw or type your signature.","sign","edit","sign"],
     ["Watermark","Stamp text across every page.","water","edit","watermark"],
     ["Page numbers","Number every page.","pages","edit","numbers"],
     ["Redact","Permanently remove sensitive content.","redact","security"],
@@ -86,7 +86,7 @@
   const drop = $("drop"), input = $("file"), out = $("suggest");
   const suggestFor = name => {
     const ext = (name.split(".").pop() || "").toLowerCase();
-    if (ext === "pdf") return ["Merge|merge", "Split|split", "Organise pages|organise", "PDF → Images|pdf2img", "Page numbers|numbers", "Watermark|watermark"];
+    if (ext === "pdf") return ["Edit|edit", "Sign|sign", "Compress|compress", "Merge|merge", "Split|split", "Organise pages|organise", "PDF → Images|pdf2img", "Page numbers|numbers", "Watermark|watermark"];
     if (["doc","docx","odt","rtf","txt","xls","xlsx","ods","csv","ppt","pptx","odp"].includes(ext)) return ["Office conversion is coming soon"];
     if (["jpg","jpeg","png","webp","gif","bmp"].includes(ext)) return ["Images → PDF|img2pdf"];
     return [];

@@ -112,3 +112,50 @@ export async function imagesToPdf(PDFLib, images, { pageSize = "a4", margin = 36
   }
   return doc.save();
 }
+
+/* ---------- Stage 2 ---------- */
+
+/* Light compression: rewrite the file with compact object streams (keeps text selectable). */
+export async function lightCompress(PDFLib, bytes) {
+  const doc = await load(PDFLib, bytes);
+  return doc.save({ useObjectStreams: true });
+}
+
+/* Strong compression / flattening: pages: [{jpg: bytes, width, height}] in PDF points */
+export async function rasterToPdf(PDFLib, pages) {
+  const doc = await PDFLib.PDFDocument.create();
+  for (const p of pages) {
+    const img = await doc.embedJpg(p.jpg);
+    const page = doc.addPage([p.width, p.height]);
+    page.drawImage(img, { x: 0, y: 0, width: p.width, height: p.height });
+  }
+  return doc.save({ useObjectStreams: true });
+}
+
+/* edits: [{page, type:"text"|"rect"|"image", x, y, w, h, lines, size, color:[r,g,b], opacity, png}]
+   x/y = bottom-left corner in PDF points; for text, y = baseline of the first line. */
+export async function applyEdits(PDFLib, bytes, edits) {
+  if (!edits.length) throw new Error("Add something to the page first.");
+  const doc = await load(PDFLib, bytes);
+  const font = await doc.embedFont(PDFLib.StandardFonts.Helvetica);
+  const pages = doc.getPages();
+  const imgCache = new Map();
+  for (const e of edits) {
+    const page = pages[e.page]; if (!page) continue;
+    const color = PDFLib.rgb(...(e.color || [0, 0, 0]));
+    if (e.type === "rect") {
+      page.drawRectangle({ x: e.x, y: e.y, width: e.w, height: e.h, color, opacity: e.opacity ?? 1 });
+    } else if (e.type === "image") {
+      let img = imgCache.get(e.png);
+      if (!img) { img = await doc.embedPng(e.png); imgCache.set(e.png, img); }
+      page.drawImage(img, { x: e.x, y: e.y, width: e.w, height: e.h });
+    } else if (e.type === "text") {
+      e.lines.forEach((line, i) => {
+        if (!line) return;
+        try { page.drawText(line, { x: e.x, y: e.y - i * e.size * 1.2, size: e.size, font, color }); }
+        catch { throw new Error(`Some characters in "${line.slice(0, 20)}" aren't supported yet. Use standard Latin letters.`); }
+      });
+    }
+  }
+  return doc.save();
+}

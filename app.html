@@ -13,6 +13,19 @@
   </div>
   <div id="list" class="files"></div>
   <p class="small" id="hint"></p>
+  <div id="editor" class="editor" hidden>
+    <div class="etools" role="toolbar" aria-label="Add to page">
+      <button type="button" class="chip add-text">T&nbsp; Text</button>
+      <button type="button" class="chip add-sig">✍&nbsp; Signature</button>
+      <label class="chip">🖼&nbsp; Image<input type="file" class="add-img-input" accept="image/*" hidden></label>
+      <button type="button" class="chip add-white">▭&nbsp; White-out</button>
+      <button type="button" class="chip add-hl">▬&nbsp; Highlight</button>
+    </div>
+    <div class="props opts" hidden></div>
+    <div class="pnav"><button type="button" class="icon prev" aria-label="Previous page">←</button><span class="pg small"></span><button type="button" class="icon next" aria-label="Next page">→</button></div>
+    <div class="stagewrap"><div class="stage"><canvas></canvas><div class="layer"></div></div></div>
+    <p class="small">Drag items to move them, drag the corner to resize. Select an item and press Delete to remove it.</p>
+  </div>
   <div id="opts" class="opts" hidden></div>
   <div class="actions"><button type="button" class="btn" id="run" disabled>Run</button><button type="button" class="btn ghost" id="clear" hidden>Clear</button></div>
   <p id="status" class="status" role="status" aria-live="polite"></p>
@@ -20,6 +33,14 @@
 </main>
 <footer><div><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></div><div>© <span id="year"></span> MaestroX Ltd</div></footer>
 </div>
+<dialog id="sigDlg" class="sigdlg" aria-label="Create signature">
+  <h2>Your signature</h2>
+  <div class="tabs"><button type="button" data-tab="draw" aria-pressed="true">Draw</button><button type="button" data-tab="type" aria-pressed="false">Type</button>
+    <span class="inks"><button type="button" data-ink="#111111" aria-label="Black ink" style="background:#111"></button><button type="button" data-ink="#1d4ed8" aria-label="Blue ink" style="background:#1d4ed8"></button></span></div>
+  <div class="sig-type" hidden><label class="field">Type your name <input type="text" maxlength="40" autocomplete="name"></label></div>
+  <canvas class="sigpad" aria-label="Signature area"></canvas>
+  <div class="actions"><button type="button" class="btn ghost sig-clear">Clear</button><span style="flex:1"></span><button type="button" class="btn ghost sig-cancel">Cancel</button><button type="button" class="btn sig-done">Use signature</button></div>
+</dialog>
 <script src="vendor/pdf-lib.min.js"></script><script src="vendor/jszip.min.js"></script>
 <script>document.getElementById("year").textContent=new Date().getFullYear()</script>
 <script type="module" src="app.js"></script></body></html>
