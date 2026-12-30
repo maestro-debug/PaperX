@@ -1,5 +1,6 @@
-/* Connections to Netlify Blobs, Paddle and Resend, configured by environment variables. */
+/* Connections to Netlify Blobs, Paddle and email (iCloud SMTP), configured by environment variables. */
 import { getStore } from "@netlify/blobs";
+import nodemailer from "nodemailer";
 import { keyEmailHtml, PLAN_NAMES } from "./licence-core.mjs";
 
 export const env = name => (globalThis.Netlify && Netlify.env.get(name)) || process.env[name] || "";
@@ -14,20 +15,33 @@ export async function getCustomerEmail(customerId) {
   return (j.data && j.data.email) || null;
 }
 
-export const emailEnabled = () => !!(env("RESEND_API_KEY") && env("EMAIL_FROM"));
+/* Email is sent from your own mailbox over SMTP (iCloud by default).
+   Required: SMTP_USER (full address) and SMTP_PASS (app-specific password).
+   Optional: EMAIL_FROM (e.g. "PaperX <maestro.ns@icloud.com>"), SMTP_HOST, SMTP_PORT. */
+export const emailEnabled = () => !!(env("SMTP_USER") && env("SMTP_PASS"));
+
+let transport;
+function mailer() {
+  return transport ||= nodemailer.createTransport({
+    host: env("SMTP_HOST") || "smtp.mail.me.com",
+    port: Number(env("SMTP_PORT")) || 587,
+    secure: false,          // port 587 uses STARTTLS
+    requireTLS: true,
+    auth: { user: env("SMTP_USER"), pass: env("SMTP_PASS") }
+  });
+}
 
 /* items: [{key, plan}] */
 export async function sendKeyEmail(to, items) {
-  const apiKey = env("RESEND_API_KEY"), from = env("EMAIL_FROM");
-  if (!apiKey || !from) { console.warn("Email not configured: RESEND_API_KEY / EMAIL_FROM missing"); return false; }
+  if (!emailEnabled()) { console.warn("Email not configured: SMTP_USER / SMTP_PASS missing"); return false; }
+  const user = env("SMTP_USER"), from = env("EMAIL_FROM") || `PaperX <${user}>`;
   const appUrl = env("APP_URL") || "https://YOUR-SITE.netlify.app/app.html";
   const subject = items.length === 1 ? `Your ${PLAN_NAMES[items[0].plan] || "PaperX"} licence key` : "Your PaperX licence keys";
   const text = items.map(i => `${PLAN_NAMES[i.plan] || "PaperX"}: ${i.key}`).join("\n") + `\n\nOpen PaperX (${appUrl}), tap Enter key and paste it. Works on up to 5 devices.`;
-  const r = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from, to: [to], subject, html: keyEmailHtml(items, appUrl), text })
-  });
-  if (!r.ok) throw new Error(`Resend ${r.status}: ${await r.text()}`);
+  try {
+    await mailer().sendMail({ from, replyTo: user, to, subject, html: keyEmailHtml(items, appUrl), text });
+  } catch (e) {
+    throw new Error(`Email ${e.responseCode || ""}: ${e.message}`.trim());
+  }
   return true;
 }
