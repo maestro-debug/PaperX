@@ -14,7 +14,14 @@
   if (window.Paddle && !isPlaceholder(c.paddleToken)) {
     try {
       if (c.paddleEnv === "sandbox") Paddle.Environment.set("sandbox");
-      Paddle.Initialize({ token: c.paddleToken, checkout: { settings: { successUrl: location.origin + "/success.html" } } });
+      Paddle.Initialize({
+        token: c.paddleToken,
+        eventCallback: ev => {   // after payment, go to the page that shows the licence key
+          if (ev && ev.name === "checkout.completed" && ev.data && ev.data.transaction_id) {
+            setTimeout(() => { location.href = "success.html?txn=" + encodeURIComponent(ev.data.transaction_id); }, 1200);
+          }
+        }
+      });
       paddleReady = true;
     } catch (err) { console.error("Paddle failed to initialise:", err); }
   }

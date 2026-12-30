@@ -690,5 +690,8 @@ document.addEventListener("click", e => { if (e.target.closest("[data-open-lic]"
 document.querySelectorAll("[data-cfg=price]").forEach(el => el.textContent = CFG.price || "$4.99");
 
 refreshPro();
+const fromSuccess = location.hash.startsWith("#key=") ? decodeURIComponent(location.hash.slice(5)) : "";
+if (fromSuccess) history.replaceState(null, "", location.pathname + "#merge");
 setTool(location.hash.slice(1));
+if (fromSuccess && !licence.isPro()) { openLicence(); $("licKey").value = fromSuccess; tryActivate(); }
 licence.revalidate().then(r => { if (r && r.ok === false && r.error) { setTool(state.tool); status(ERR[r.error] || "Your licence is no longer active on this browser.", "err"); } });

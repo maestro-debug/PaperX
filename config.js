@@ -12,7 +12,7 @@ window.PAPERX = {
 
   /* Licence keys */
   licenceApi: "/.netlify/functions/licence", // licence server (stage 2)
-  licenceTestMode: true,                     // true = built-in test keys, no server needed. Set false before going live.
+  licenceTestMode: true,                     // true = built-in test keys. Set to false once the licence server is deployed.
   maxDevices: 5,
   freeTools: ["merge", "split", "organise", "img2pdf", "pdf2img"],
   freeLimits: { mb: 10, pages: 20 }

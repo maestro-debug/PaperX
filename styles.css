@@ -164,3 +164,11 @@ footer a{margin-right:18px;text-decoration:none}footer a:hover{color:var(--fg)}
 .testnote code{font-size:12px}
 .lost{margin:8px 0}.lost summary{cursor:pointer;font-size:14px;color:var(--muted)}
 @media (max-width:560px){.licbtn{margin-left:12px}nav .links a{margin-left:12px}}
+
+/* Success page */
+.thanks{max-width:620px;margin:0 auto;padding:40px 0 70px;text-align:center}
+.thanks .sub{color:var(--muted)}
+.keybox{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:18px;margin:22px 0 6px}
+.keybox code{font:600 clamp(17px,4.6vw,24px)/1.3 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.05em;word-break:break-all}
+.keybox .btn.ghost{margin:0}
+.thanks .steps{text-align:left;max-width:440px;margin:28px auto;color:var(--muted)}
