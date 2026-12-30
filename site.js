@@ -1,0 +1,107 @@
+(() => {
+  const c = window.PAPERX || {};
+  const $ = id => document.getElementById(id);
+
+  /* Config wiring */
+  document.querySelectorAll("[data-cfg]").forEach(el => { const v = c[el.dataset.cfg]; if (v) el.textContent = v; });
+  document.querySelectorAll("[data-mail]").forEach(el => { if (c.supportEmail) { el.href = "mailto:" + c.supportEmail; el.textContent = c.supportEmail; } });
+  document.querySelectorAll("[data-app]").forEach(el => { if (c.appUrl) el.href = c.appUrl; });
+  if ($("year")) $("year").textContent = new Date().getFullYear();
+
+  /* Paddle checkout */
+  const isPlaceholder = v => !v || /REPLACE_ME|PASTE_|x{6,}/i.test(v);
+  let paddleReady = false;
+  if (window.Paddle && !isPlaceholder(c.paddleToken)) {
+    try {
+      if (c.paddleEnv === "sandbox") Paddle.Environment.set("sandbox");
+      Paddle.Initialize({ token: c.paddleToken, checkout: { settings: { successUrl: location.origin + "/success.html" } } });
+      paddleReady = true;
+    } catch (err) { console.error("Paddle failed to initialise:", err); }
+  }
+  document.querySelectorAll("[data-buy]").forEach(el => {
+    el.href = "#";
+    el.addEventListener("click", e => {
+      e.preventDefault();
+      if (!paddleReady || isPlaceholder(c.paddlePriceId)) { alert("Checkout is not configured yet. Add your Paddle token and price ID in config.js."); return; }
+      Paddle.Checkout.open({ items: [{ priceId: c.paddlePriceId, quantity: 1 }] });
+    });
+  });
+
+  /* Tool catalogue */
+  const icons = {
+    merge:'<path d="M4 4h7v7H4zM13 13h7v7h-7zM11 7h4a2 2 0 0 1 2 2v4"/>',
+    split:'<path d="M4 4h16v16H4zM12 4v16"/>',
+    compress:'<path d="M8 3v5H3M16 3v5h5M8 21v-5H3M16 21v-5h5"/>',
+    edit:'<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>',
+    sign:'<path d="M3 17c3-6 5-6 6-3s3 3 5-1 4-2 7 1M3 21h18"/>',
+    redact:'<path d="M4 5h16M4 10h6M14 10h6M4 15h16M4 20h10"/><rect x="9" y="8" width="6" height="4"/>',
+    lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+    rotate:'<path d="M20 12a8 8 0 1 1-3-6.2M20 4v5h-5"/>',
+    ocr:'<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 12h8"/>',
+    convert:'<path d="M4 7h13l-3-3M20 17H7l3 3"/>',
+    image:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 16l5-5 5 5 3-3 5 5"/><circle cx="16" cy="9" r="1.5"/>',
+    pages:'<path d="M7 3h10v18H7zM10 8h4M10 12h4M10 16h2"/>',
+    water:'<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/>'
+  };
+  const tools = [
+    ["Merge PDF","Combine several PDFs into one.","merge","organise"],
+    ["Split PDF","Extract pages or split into files.","split","organise"],
+    ["Organise pages","Reorder, delete or insert pages.","pages","organise"],
+    ["Rotate","Turn pages the right way up.","rotate","organise"],
+    ["Compress","Shrink file size for email and upload.","compress","optimise"],
+    ["Edit PDF","Add text, shapes, images and notes.","edit","edit"],
+    ["Sign","Draw, type or upload your signature.","sign","edit"],
+    ["Watermark","Stamp text or a logo on every page.","water","edit"],
+    ["Redact","Permanently remove sensitive content.","redact","security"],
+    ["Protect & unlock","Add or remove a password.","lock","security"],
+    ["OCR","Make scanned PDFs searchable.","ocr","optimise"],
+    ["PDF ⇄ Word","Convert to and from .docx.","convert","convert"],
+    ["PDF ⇄ Excel","Convert to and from .xlsx.","convert","convert"],
+    ["PDF ⇄ PowerPoint","Convert to and from .pptx.","convert","convert"],
+    ["PDF ⇄ Images","JPG and PNG to PDF, and back.","image","convert"],
+    ["Any doc → PDF","Text, HTML, ODT and more.","convert","convert"]
+  ];
+  const grid = $("tools");
+  const render = cat => {
+    grid.innerHTML = "";
+    tools.filter(t => cat === "all" || t[3] === cat).forEach(([name, desc, ic, cat2]) => {
+      const d = document.createElement("div"); d.className = "tool";
+      d.innerHTML = `<span class="tag"></span><svg viewBox="0 0 24 24" aria-hidden="true">${icons[ic]}</svg><b></b><p></p>`;
+      d.querySelector(".tag").textContent = cat2; d.querySelector("b").textContent = name; d.querySelector("p").textContent = desc;
+      grid.appendChild(d);
+    });
+  };
+  if (grid) {
+    render("all");
+    document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => {
+      document.querySelectorAll(".tabs button").forEach(x => x.setAttribute("aria-pressed", "false"));
+      b.setAttribute("aria-pressed", "true"); render(b.dataset.cat);
+    }));
+  }
+
+  /* Drop zone: suggests tools for the file type (file stays on the device, nothing is uploaded) */
+  const drop = $("drop"), input = $("file"), out = $("suggest");
+  const suggestFor = name => {
+    const ext = (name.split(".").pop() || "").toLowerCase();
+    if (ext === "pdf") return ["Edit", "Compress", "Merge", "Split", "Sign", "Redact", "PDF → Word", "PDF → Images"];
+    if (["doc","docx","odt","rtf","txt"].includes(ext)) return ["Word → PDF", "Any doc → PDF"];
+    if (["xls","xlsx","ods","csv"].includes(ext)) return ["Excel → PDF"];
+    if (["ppt","pptx","odp"].includes(ext)) return ["PowerPoint → PDF"];
+    if (["jpg","jpeg","png","webp","heic","gif"].includes(ext)) return ["Images → PDF", "Compress"];
+    return [];
+  };
+  const show = file => {
+    if (!file) return;
+    const s = suggestFor(file.name); out.innerHTML = "";
+    const lbl = document.createElement("div"); lbl.className = "small"; lbl.style.width = "100%";
+    lbl.textContent = s.length ? `“${file.name}” — PaperX can:` : `“${file.name}” isn't a supported type yet.`;
+    out.appendChild(lbl);
+    s.forEach(t => { const sp = document.createElement("span"); sp.textContent = t; out.appendChild(sp); });
+  };
+  if (drop) {
+    ["dragenter","dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+    ["dragleave","drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+    drop.addEventListener("drop", e => show(e.dataTransfer.files[0]));
+    input.addEventListener("change", () => show(input.files[0]));
+  }
+})();
