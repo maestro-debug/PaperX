@@ -206,3 +206,93 @@
 <script>document.getElementById("year").textContent=new Date().getFullYear()</script>
 <script type="module" src="app.js"></script>
 <script>document.querySelector('.drop label[for="file"]').addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();document.getElementById("file").click();}});</script></body></html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PaperX</title><meta name="robots" content="noindex"><meta name="theme-color" content="#4f46e5">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 30%22%3E%3Cpath d=%22M0 3a3 3 0 0 1 3-3h13l8 8v19a3 3 0 0 1-3 3H3a3 3 0 0 1-3-3z%22 fill=%22%234f46e5%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css"></head><body class="app"><div class="wrap">
+<nav><a class="brand" href="index.html"><i></i>Paper<b>X</b></a><div class="links"><a href="index.html#tools-section">All tools</a><a href="index.html#faq">Help</a><button type="button" class="licbtn" id="licBtn">Enter key</button></div></nav>
+<div class="toolnav" id="toolnav" aria-label="Tools"></div>
+<main class="work">
+  <h1 id="t-title">Merge PDF</h1><p class="sub" id="t-desc"></p>
+  <div class="paywall" id="paywall" hidden>
+    <svg class="lockic" viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+    <h2><span id="pw-tool">This tool</span> is part of PaperX Pro</h2>
+    <p>Unlock all 21 tools with no file limits. Pay <span data-cfg="price">$4.99</span> once and use it on up to 5 devices.</p>
+    <div class="actions center"><a class="btn" href="index.html#pricing">Get PaperX Pro · <span data-cfg="price">$4.99</span></a><button type="button" class="btn ghost" data-open-lic>I have a licence key</button></div>
+  </div>
+  <div id="workarea">
+  <div class="drop" id="drop">
+    <strong>Drop files here</strong>
+    <span class="hint"><span id="drop-hint">PDF files</span> — or <label for="file">browse</label></span>
+    <input type="file" id="file">
+  </div>
+  <div id="list" class="files"></div>
+  <p class="small" id="hint"></p>
+  <div id="editor" class="editor" hidden>
+    <div class="etools" role="toolbar" aria-label="Add to page">
+      <button type="button" class="chip add-text edit-only">T&nbsp; Text</button>
+      <button type="button" class="chip add-sig edit-only">✍&nbsp; Signature</button>
+      <label class="chip edit-only">🖼&nbsp; Image<input type="file" class="add-img-input" accept="image/*" hidden></label>
+      <button type="button" class="chip add-white edit-only">▭&nbsp; White-out</button>
+      <button type="button" class="chip add-hl edit-only">▬&nbsp; Highlight</button>
+      <button type="button" class="chip add-redact redact-only">■&nbsp; Redact area</button>
+      <form class="findbar redact-only" id="findForm"><input type="search" id="findText" placeholder="Find text to redact, e.g. a name" aria-label="Text to redact"><button type="submit" class="chip">Find &amp; mark</button></form>
+    </div>
+    <div class="props opts" hidden></div>
+    <div class="pnav"><button type="button" class="icon prev" aria-label="Previous page">←</button><span class="pg small"></span><button type="button" class="icon next" aria-label="Next page">→</button></div>
+    <div class="stagewrap"><div class="stage"><canvas></canvas><div class="layer"></div></div></div>
+    <p class="small">Drag items to move them, drag the corner to resize. Select an item and press Delete to remove it.</p>
+  </div>
+  <div id="opts" class="opts" hidden></div>
+  <div class="actions"><button type="button" class="btn" id="run" disabled>Run</button><button type="button" class="btn ghost" id="clear" hidden>Clear</button></div>
+  <p id="status" class="status" role="status" aria-live="polite"></p>
+  <p class="small upsell" id="upsell" hidden></p>
+  </div>
+  <p class="small privacy">🔒 Files are processed in your browser and never uploaded.</p>
+</main>
+<footer><div><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></div><div>© <span id="year"></span> MaestroX Ltd</div></footer>
+</div>
+<dialog id="sigDlg" class="sigdlg" aria-label="Create signature">
+  <h2>Your signature</h2>
+  <div class="tabs"><button type="button" data-tab="draw" aria-pressed="true">Draw</button><button type="button" data-tab="type" aria-pressed="false">Type</button>
+    <span class="inks"><button type="button" data-ink="#111111" aria-label="Black ink" style="background:#111"></button><button type="button" data-ink="#1d4ed8" aria-label="Blue ink" style="background:#1d4ed8"></button></span></div>
+  <div class="sig-type" hidden><label class="field">Type your name <input type="text" maxlength="40" autocomplete="name"></label></div>
+  <canvas class="sigpad" aria-label="Signature area"></canvas>
+  <div class="actions"><button type="button" class="btn ghost sig-clear">Clear</button><span style="flex:1"></span><button type="button" class="btn ghost sig-cancel">Cancel</button><button type="button" class="btn sig-done">Use signature</button></div>
+</dialog>
+<dialog id="licDlg" class="sigdlg licdlg" aria-labelledby="licTitle">
+  <h2 id="licTitle">PaperX licence</h2>
+  <div data-view="enter">
+    <p class="small">Enter the licence key from your purchase email. You only need to do this once in each browser.</p>
+    <form id="licForm" class="licform" novalidate>
+      <label class="field wide">Licence key <input id="licKey" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="PAPERX-XXXX-XXXX-XXXX" maxlength="40"></label>
+      <button type="submit" class="btn" id="licGo">Activate</button>
+    </form>
+    <p class="licmsg" id="licMsg" role="status" aria-live="polite"></p>
+    <div id="limitBox" hidden>
+      <p class="small">Remove a device you no longer use, and this browser will be activated in its place.</p>
+      <ul class="devlist" id="limitList"></ul>
+    </div>
+    <p class="small testnote" id="testNote" hidden>Test mode: try <code>PAPERX-TEST-TEST-TEST</code> (works), <code>PAPERX-FFFF-FFFF-FFFF</code> (already on 5 devices) or <code>PAPERX-RRRR-RRRR-RRRR</code> (refunded).</p>
+    <details class="lost"><summary>Lost your key?</summary>
+      <form id="resendForm" class="licform" novalidate>
+        <label class="field wide">Email used at checkout <input id="resendEmail" type="email" autocomplete="email" placeholder="you@example.com"></label>
+        <button type="submit" class="btn ghost">Email my key</button>
+      </form>
+      <p class="licmsg" id="resendMsg" role="status" aria-live="polite"></p>
+    </details>
+    <p class="small">No key yet? <a href="index.html#pricing">Get PaperX Pro for <span data-cfg="price">$4.99</span></a>, a one-time payment.</p>
+  </div>
+  <div data-view="pro" hidden>
+    <p class="proline">✓ PaperX Pro is active in this browser</p>
+    <p class="small">Key: <code id="licShown"></code></p>
+    <h3>Your devices <span class="small" id="devCount"></span></h3>
+    <ul class="devlist" id="devList"><li class="small">Loading…</li></ul>
+    <p class="licmsg" id="devMsg" role="status" aria-live="polite"></p>
+  </div>
+  <div class="actions"><span style="flex:1"></span><button type="button" class="btn ghost" id="licClose">Close</button></div>
+</dialog>
+<script src="config.js"></script>
+<script src="vendor/pdf-lib.min.js"></script><script src="vendor/jszip.min.js"></script>
+<script>document.getElementById("year").textContent=new Date().getFullYear()</script>
+<script type="module" src="app.js"></script></body></html>
