@@ -48,7 +48,15 @@ const TOOLS = {
   word2pdf: { title: "Word to PDF", desc: "Convert Word (.docx) and OpenDocument (.odt) files to PDF.", accept: ".docx,.odt", btn: "Convert to PDF" },
   excel2pdf:{ title: "Excel to PDF", desc: "Convert spreadsheets (.xlsx, .csv) to PDF.", accept: ".xlsx,.csv", btn: "Convert to PDF" },
   ppt2pdf:  { title: "PowerPoint to PDF", desc: "Convert presentations (.pptx) to PDF.", accept: ".pptx", btn: "Convert to PDF" },
-  any2pdf:  { title: "Any file to PDF", desc: "Word, Excel, PowerPoint, OpenDocument, text, Markdown, HTML, RTF, CSV, JSON or images.", accept: ".docx,.odt,.xlsx,.csv,.pptx,.txt,.md,.markdown,.html,.htm,.rtf,.json,.xml,.log," + IMG, btn: "Convert to PDF" }
+  any2pdf:  { title: "Any file to PDF", desc: "Word, Excel, PowerPoint, OpenDocument, text, Markdown, HTML, RTF, CSV, JSON or images.", accept: ".docx,.odt,.xlsx,.csv,.pptx,.txt,.md,.markdown,.html,.htm,.rtf,.json,.xml,.log," + IMG, btn: "Convert to PDF" },
+  /* PaperX Max */
+  compare:  { title: "Compare PDFs", desc: "Spot every change between two versions. You get a report of added and removed text, plus each page with changed areas highlighted.", accept: PDF, multiple: true, min: 2, btn: "Compare", hint: "Two PDF files: the original first, then the new version" },
+  fillforms:{ title: "Fill & sign forms", desc: "Fill in a PDF form, add your signature and lock the answers.", accept: PDF, btn: "Save filled PDF" },
+  flatten:  { title: "Flatten PDF", desc: "Lock form fields so they can't be changed, or flatten everything into the page.", accept: PDF, btn: "Flatten PDF" },
+  crop:     { title: "Crop pages", desc: "Trim the margins of every page, or only the pages you choose.", accept: PDF, btn: "Crop PDF" },
+  metadata: { title: "Remove metadata", desc: "Strip the author, software, dates and hidden XMP data from a PDF before you share it.", accept: PDF, btn: "Remove metadata" },
+  batch:    { title: "Batch processing", desc: "Compress, watermark, number or password-protect many PDFs at once.", accept: PDF, multiple: true, min: 1, btn: "Process all" },
+  scan:     { title: "Scan to PDF", desc: "Photograph documents with your camera and turn them into a clean, readable PDF.", accept: IMG, multiple: true, min: 1, btn: "Create PDF", hint: "Photos of documents (JPG, PNG, WebP)" }
 };
 
 const OPTS = {
@@ -86,6 +94,28 @@ OPTS.pdf2ppt = `<label class="field">Quality <select id="o-pq"><option value="1.
 OPTS.word2pdf = `<label class="field">Page size <select id="o-psize"><option value="a4">A4</option><option value="letter">US Letter</option></select></label>`;
 OPTS.excel2pdf = OPTS.word2pdf + `<label class="field">Orientation <select id="o-orient"><option value="auto">Automatic</option><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></label>`;
 OPTS.any2pdf = OPTS.excel2pdf;
+OPTS.compare = `<label class="field">Sensitivity <select id="o-sens"><option value="24" selected>Normal</option><option value="60">Ignore small differences</option><option value="8">Very sensitive</option></select></label>
+    <p class="help">The first file is the original and the second is the new version. Use ↑ ↓ to swap them.</p>`;
+OPTS.fillforms = `<p class="help" id="ff-empty">Add a PDF form to see its fields.</p><div class="ffgrid" id="ff-fields"></div><hr>
+    <fieldset><legend>Finish</legend>
+    <label><input type="checkbox" id="o-ffsig"> Add my signature</label><label><input type="checkbox" id="o-fflock"> Lock answers so they can't be changed</label></fieldset>
+    <label class="field">Signature page <select id="o-ffpage"></select></label>
+    <label class="field">Signature position <select id="o-ffpos"><option value="right">Bottom right</option><option value="center">Bottom centre</option><option value="left">Bottom left</option></select></label>`;
+OPTS.flatten = `<fieldset><legend>Flatten</legend>
+    <label><input type="radio" name="fmode" value="forms" checked> Form fields only — keeps text selectable</label>
+    <label><input type="radio" name="fmode" value="all"> Everything — comments, annotations and layers become part of the page</label></fieldset>
+    <label class="field">Quality for “Everything” <select id="o-fq"><option value="1.6">Smaller file</option><option value="2" selected>High</option><option value="3">Very high</option></select></label>`;
+OPTS.crop = `<label class="field">Top (mm) <input id="o-ct" type="number" min="0" max="500" value="10"></label>
+    <label class="field">Right (mm) <input id="o-cr" type="number" min="0" max="500" value="10"></label>
+    <label class="field">Bottom (mm) <input id="o-cb" type="number" min="0" max="500" value="10"></label>
+    <label class="field">Left (mm) <input id="o-cl" type="number" min="0" max="500" value="10"></label>
+    <label class="field wide">Pages <input id="o-cpages" type="text" placeholder="All pages, or e.g. 1-3, 5" autocomplete="off"></label>
+    <p class="help">Cropping hides content outside the new edges but doesn't delete it. To remove content permanently, use Redact PDF.</p>`;
+OPTS.metadata = `<p class="help">PaperX removes the title, author, subject, keywords, creator and producer software, dates and hidden XMP data. Page content isn't changed.</p>`;
+OPTS.batch = `<label class="field">Action <select id="o-bact"><option value="compress">Compress</option><option value="watermark">Watermark</option><option value="numbers">Page numbers</option><option value="protect">Password-protect</option></select></label><div class="sub2" id="o-bsub"></div>`;
+OPTS.scan = `<label class="field">Clean-up <select id="o-sfilter"><option value="document" selected>Document (whiter paper, sharper text)</option><option value="gray">Greyscale</option><option value="bw">Black &amp; white</option><option value="original">Original photo</option></select></label>
+    <label class="field">Page size <select id="o-ssize"><option value="a4">A4</option><option value="letter">US Letter</option><option value="fit">Same as photo</option></select></label>
+    <p class="help">On a phone, use <b>Take photo</b> for each page. Pages are added in order; use ↑ ↓ to reorder.</p>`;
 
 OPTS.compress = `<fieldset><legend>Compression</legend>
     <label><input type="radio" name="clevel" value="light" checked> Light — keeps text selectable</label>
@@ -94,12 +124,16 @@ OPTS.compress = `<fieldset><legend>Compression</legend>
 
 const CFG = window.PAPERX || {};
 const FREE = new Set(CFG.freeTools || ["merge", "split", "organise", "img2pdf", "pdf2img"]);
+const MAXT = new Set(CFG.maxTools || ["compare", "fillforms", "flatten", "crop", "metadata", "batch", "scan"]);
+const PLAN = { pro: "PaperX Pro", max: "PaperX Max" };
+const tierOf = id => FREE.has(id) ? "free" : MAXT.has(id) ? "max" : "pro";
 const LIMIT = { mb: (CFG.freeLimits && CFG.freeLimits.mb) || 10, pages: (CFG.freeLimits && CFG.freeLimits.pages) || 20 };
 const MAX_DEVICES = CFG.maxDevices || 5;
 const licence = createLicence({ api: CFG.licenceApi, testMode: !!CFG.licenceTestMode, onChange: () => { refreshPro(); setTool(state.tool); } });
-const isLocked = id => !FREE.has(id) && !licence.isPro();
+const hasTier = tier => tier === "free" || (tier === "pro" && licence.isPro()) || (tier === "max" && licence.isMax());
+const isLocked = id => !hasTier(tierOf(id));
 
-const state = { tool: "merge", items: [], pages: [], busy: false };
+const state = { tool: "merge", items: [], pages: [], busy: false, form: [] };
 let uid = 0;
 
 const fmtSize = b => b < 1024 ? b + " B" : b < 1048576 ? (b / 1024).toFixed(0) + " KB" : (b / 1048576).toFixed(1) + " MB";
@@ -123,18 +157,28 @@ async function zipAndDownload(files, name) {
 /* ---------- Tool switching ---------- */
 function setTool(id) {
   if (!TOOLS[id]) id = "merge";
-  state.tool = id; state.items = []; state.pages = [];
+  state.tool = id; state.items = []; state.pages = []; state.form = [];
   const t = TOOLS[id];
   document.title = `${t.title} — PaperX`;
   $("t-title").textContent = t.title; $("t-desc").textContent = t.desc;
   $("file").accept = t.accept; $("file").multiple = !!t.multiple; $("file").value = "";
-  $("drop-hint").textContent = t.accept === PDF ? (t.multiple ? "PDF files" : "One PDF file") : "JPG, PNG, WebP, GIF or BMP";
+  $("drop-hint").textContent = t.hint || (t.accept === PDF ? (t.multiple ? "PDF files" : "One PDF file") : "JPG, PNG, WebP, GIF or BMP");
+  $("camBtn").hidden = id !== "scan";
   $("opts").innerHTML = OPTS[id] || ""; $("opts").hidden = !OPTS[id];
   $("run").textContent = t.btn;
   editor.reset();
   $("editor").dataset.mode = id;
   const locked = isLocked(id);
   $("paywall").hidden = !locked; $("workarea").hidden = locked; $("pw-tool").textContent = t.title;
+  if (locked) {
+    const max = tierOf(id) === "max", maxPrice = CFG.maxPrice || "$7.99", proPrice = CFG.price || "$4.99";
+    $("pw-plan").textContent = max ? PLAN.max : PLAN.pro;
+    $("pw-text").textContent = !max ? `Unlock all 21 tools with no file limits. Pay ${proPrice} once and use it on up to 5 devices.`
+      : licence.isPro() ? `You have PaperX Pro. ${t.title} is one of the Max tools: ${MAX_NAMES}. PaperX Max is a separate one-time purchase of ${maxPrice} and includes everything in Pro.`
+      : `PaperX Max includes every Pro tool plus ${MAX_NAMES}. Pay ${maxPrice} once and use it on up to 5 devices.`;
+    $("pw-buy").textContent = max ? `Get PaperX Max · ${maxPrice}` : `Get PaperX Pro · ${proPrice}`;
+  }
+  if (id === "batch") batchSub();
   $("upsell").hidden = true;
   document.querySelectorAll("#toolnav a").forEach(a => a.setAttribute("aria-current", a.dataset.tool === id ? "page" : "false"));
   status(""); render();
@@ -175,13 +219,15 @@ async function addFiles(list) {
     }
     state.items.push(item);
   }
+  if (state.tool === "compare" && state.items.length > 2) { state.items = state.items.slice(0, 2); status("Compare uses two files. Only the first two were kept."); }
   if (state.tool === "organise" && state.items[0]) await buildThumbs(state.items[0]);
+  if (state.tool === "fillforms" && state.items[0]) { status("Reading form…"); await buildFormUI(state.items[0]); }
   if (t.editor && state.items[0]) {
     status("Opening PDF…");
     try { await editor.load(state.items[0].bytes.slice(0)); }
     catch (e) { console.error(e); state.items = []; status("This PDF couldn't be opened.", "err"); render(); return; }
   }
-  status(rejected ? `${rejected} file(s) skipped: wrong type.` : "");
+  if (!(state.tool === "compare" && state.items.length === 2 && files.length > 2)) status(rejected ? `${rejected} file(s) skipped: wrong type.` : "");
   if (limited) showLimit(limited);
   render();
 }
@@ -261,7 +307,7 @@ function render() {
 const val = id => $(id) ? $(id).value : undefined;
 async function run() {
   const t = state.tool, items = state.items, first = items[0];
-  if (isLocked(t)) throw new Error("This tool needs PaperX Pro.");
+  if (isLocked(t)) throw new Error(`This tool needs ${PLAN[tierOf(t)] || PLAN.pro}.`);
   const copy = b => b.slice(0);
   switch (t) {
     case "merge": {
@@ -479,6 +525,13 @@ async function run() {
       download(await toPdf(first), `${baseName(first.name)}.pdf`);
       return "Converted to PDF.";
     }
+    case "compare": return runCompare(items);
+    case "fillforms": return runFillForms(first);
+    case "flatten": return runFlatten(first);
+    case "crop": return runCrop(first);
+    case "metadata": return runMetadata(first);
+    case "batch": return runBatch(items);
+    case "scan": return runScan(items);
     case "watermark": {
       download(await core.addWatermark(PDFLib, copy(first.bytes), {
         text: val("o-text").trim(), size: clamp(val("o-wsize"), 10, 200, 56), opacity: clamp(val("o-op"), 0.05, 1, 0.18), angle: clamp(val("o-ang"), 0, 90, 45)
@@ -486,6 +539,315 @@ async function run() {
       return "Watermark added.";
     }
   }
+}
+
+/* =====================================================================
+   PaperX Max tools: Compare, Fill & sign forms, Flatten, Crop, Remove metadata, Batch, Scan
+   ===================================================================== */
+const MAX_NAMES = "Compare PDFs, Fill & sign forms, Flatten, Crop pages, Remove metadata, Batch processing and Scan to PDF";
+
+async function renderPage(doc, i, scale) {
+  const page = await doc.getPage(i), vp1 = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale });
+  const cv = document.createElement("canvas"); cv.width = Math.max(1, Math.floor(vp.width)); cv.height = Math.max(1, Math.floor(vp.height));
+  const ctx = cv.getContext("2d", { willReadFrequently: true }); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cv.width, cv.height);
+  await page.render({ canvasContext: ctx, viewport: vp }).promise;
+  return { cv, ctx, w: vp1.width, h: vp1.height, page };
+}
+const canvasJpg = async (cv, q = 0.85) => (await new Promise(r => cv.toBlob(r, "image/jpeg", q))).arrayBuffer();
+
+/* ---------- Compare ---------- */
+async function pageWords(page) {
+  const tc = await page.getTextContent();
+  return tc.items.map(i => i.str || "").join(" ").split(/\s+/).filter(Boolean);
+}
+/* Word-level differences: [{kind:"-"|"+", text}] */
+function wordDiff(a, b) {
+  const out = [];
+  if (a.length * b.length > 4e6) {                       // very long pages: compare word counts instead
+    const count = arr => arr.reduce((m, w) => m.set(w, (m.get(w) || 0) + 1), new Map());
+    const ca = count(a), cb = count(b), rem = [], add = [];
+    ca.forEach((n, w) => { if (n > (cb.get(w) || 0)) rem.push(w); });
+    cb.forEach((n, w) => { if (n > (ca.get(w) || 0)) add.push(w); });
+    if (rem.length) out.push({ kind: "-", text: rem.join(" ") });
+    if (add.length) out.push({ kind: "+", text: add.join(" ") });
+    return out;
+  }
+  const n = a.length, m = b.length, dp = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+  let i = 0, j = 0, cur = null;
+  const push = (kind, w) => { if (cur && cur.kind === kind) cur.words.push(w); else { cur = { kind, words: [w] }; out.push(cur); } };
+  while (i < n || j < m) {
+    if (i < n && j < m && a[i] === b[j]) { i++; j++; cur = null; }
+    else if (j >= m || (i < n && dp[i + 1][j] >= dp[i][j + 1])) push("-", a[i++]);
+    else push("+", b[j++]);
+  }
+  return out.map(o => ({ kind: o.kind, text: o.words.join(" ") }));
+}
+/* Highlights changed areas of B (compared with A) in red. Returns the number of changed cells. */
+function highlightDiff(A, B, threshold) {
+  const W = B.cv.width, H = B.cv.height, a = document.createElement("canvas"); a.width = W; a.height = H;
+  const actx = a.getContext("2d", { willReadFrequently: true }); actx.fillStyle = "#fff"; actx.fillRect(0, 0, W, H); actx.drawImage(A.cv, 0, 0, W, H);
+  const da = actx.getImageData(0, 0, W, H).data, db = B.ctx.getImageData(0, 0, W, H).data;
+  const S = 8, gw = Math.ceil(W / S), gh = Math.ceil(H / S), hit = new Uint8Array(gw * gh);
+  let changed = 0;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const k = (y * W + x) * 4;
+    if (Math.max(Math.abs(da[k] - db[k]), Math.abs(da[k + 1] - db[k + 1]), Math.abs(da[k + 2] - db[k + 2])) > threshold) {
+      const c = ((y / S) | 0) * gw + ((x / S) | 0); if (!hit[c]) { hit[c] = 1; changed++; }
+    }
+  }
+  B.ctx.fillStyle = "rgba(239,68,68,0.30)";
+  for (let c = 0; c < hit.length; c++) if (hit[c]) B.ctx.fillRect((c % gw) * S, ((c / gw) | 0) * S, S, S);
+  a.width = a.height = 0;
+  return changed;
+}
+function labelPage(R, text, rgba) {
+  R.ctx.fillStyle = rgba; R.ctx.fillRect(0, 0, R.cv.width, R.cv.height);
+  const fs = Math.round(R.cv.width / 28); R.ctx.font = `600 ${fs}px Helvetica, Arial, sans-serif`;
+  const tw = R.ctx.measureText(text).width; R.ctx.fillStyle = "rgba(10,10,11,0.85)";
+  R.ctx.fillRect(fs * 0.6, fs * 0.6, tw + fs, fs * 1.7); R.ctx.fillStyle = "#fff"; R.ctx.fillText(text, fs * 1.1, fs * 1.85);
+}
+async function runCompare(items) {
+  const [A, B] = items, lib = await getPdfjs(), thr = clamp(val("o-sens"), 4, 120, 24);
+  const da = await lib.getDocument({ data: A.bytes.slice(0) }).promise, db = await lib.getDocument({ data: B.bytes.slice(0) }).promise;
+  const n = Math.max(da.numPages, db.numPages), pages = [], report = [];
+  for (let i = 1; i <= n; i++) {
+    status(`Comparing page ${i} of ${n}…`);
+    const ra = i <= da.numPages ? await renderPage(da, i, 1.5) : null, rb = i <= db.numPages ? await renderPage(db, i, 1.5) : null;
+    let kind = "same", diffs = [];
+    if (ra && rb) {
+      diffs = wordDiff(await pageWords(ra.page), await pageWords(rb.page));
+      const cells = highlightDiff(ra, rb, thr);
+      if (cells || diffs.length) kind = "changed";
+    } else if (rb) { kind = "added"; labelPage(rb, "Added page", "rgba(34,197,94,0.12)"); }
+    else { kind = "removed"; labelPage(ra, "Removed page", "rgba(239,68,68,0.14)"); }
+    const R = rb || ra;
+    pages.push({ jpg: await canvasJpg(R.cv), width: R.w, height: R.h });
+    if (kind !== "same") report.push({ page: i, kind, diffs });
+    if (ra) ra.cv.width = ra.cv.height = 0; if (rb) rb.cv.width = rb.cv.height = 0;
+  }
+  da.destroy(); db.destroy();
+  if (!report.length) return "!No differences found. The two PDFs look the same.";
+  const cut = s => s.length > 140 ? s.slice(0, 137) + "…" : s;
+  const blocks = [
+    { type: "heading", level: 1, runs: [{ text: "Comparison report" }] },
+    { type: "para", runs: [{ text: "Original: ", bold: true }, { text: A.name }] },
+    { type: "para", runs: [{ text: "New version: ", bold: true }, { text: B.name }] },
+    { type: "para", runs: [{ text: `Pages compared: ${n}. Pages with changes: ${report.length}.` }] },
+    { type: "para", runs: [{ text: "The pages after this report show the new version, with changed areas highlighted in red.", italic: true }] }
+  ];
+  for (const r of report) {
+    blocks.push({ type: "heading", level: 3, runs: [{ text: `Page ${r.page}` + (r.kind === "added" ? " — added" : r.kind === "removed" ? " — removed" : "") }] });
+    if (r.kind !== "changed") continue;
+    if (!r.diffs.length) { blocks.push({ type: "para", runs: [{ text: "Visual changes only (images, layout or formatting).", italic: true }] }); continue; }
+    r.diffs.slice(0, 15).forEach((d, k) => blocks.push({ type: "para", list: { kind: "bullet", index: k + 1, level: 0 }, runs: [
+      { text: d.kind === "-" ? "Removed: " : "Added: ", bold: true, color: d.kind === "-" ? [0.75, 0.1, 0.1] : [0.05, 0.45, 0.2] }, { text: "“" + cut(d.text) + "”" }] }));
+    if (r.diffs.length > 15) blocks.push({ type: "para", runs: [{ text: `…and ${r.diffs.length - 15} more change(s) on this page.`, italic: true }] });
+  }
+  const reportPdf = await D.renderBlocks(PDFLib, blocks, { title: "PaperX comparison report" });
+  download(await core.mergePdfs(PDFLib, [reportPdf, await core.rasterToPdf(PDFLib, pages)]), `${baseName(B.name)}-comparison.pdf`);
+  return `Found changes on ${report.length} of ${n} page(s).`;
+}
+
+/* ---------- Fill & sign forms ---------- */
+function fieldLabel(f) {
+  try { const tu = f.acroField.dict.lookup(PDFLib.PDFName.of("TU")); if (tu && tu.decodeText) { const t = tu.decodeText().trim(); if (t) return t; } } catch {}
+  const n = f.getName(), last = n.split(".").pop().replace(/\[\d+\]$/, "").replace(/[_-]+/g, " ").trim();
+  return last || n;
+}
+async function buildFormUI(item) {
+  const box = $("ff-fields"); if (!box) return;
+  box.innerHTML = ""; state.form = [];
+  let doc;
+  try { doc = await PDFLib.PDFDocument.load(item.bytes.slice(0)); }
+  catch (e) { $("ff-empty").textContent = /encrypt/i.test(e.message) ? "This PDF is password-protected. Unlock it first." : "This PDF couldn't be read."; return; }
+  const pageSel = $("o-ffpage"); pageSel.innerHTML = "";
+  for (let i = 1; i <= doc.getPageCount(); i++) pageSel.add(new Option("Page " + i, i - 1, false, i === doc.getPageCount()));
+  const L = PDFLib;
+  for (const f of doc.getForm().getFields()) {
+    let type, el;
+    if (f instanceof L.PDFTextField) {
+      type = "text"; el = document.createElement(f.isMultiline() ? "textarea" : "input");
+      if (!f.isMultiline()) el.type = "text"; else el.rows = 2;
+      el.value = f.getText() || ""; const ml = f.getMaxLength(); if (ml) el.maxLength = ml;
+    } else if (f instanceof L.PDFCheckBox) {
+      type = "check"; el = document.createElement("input"); el.type = "checkbox"; el.checked = f.isChecked();
+    } else if (f instanceof L.PDFDropdown || f instanceof L.PDFOptionList || f instanceof L.PDFRadioGroup) {
+      type = "select"; el = document.createElement("select"); el.add(new Option("—", ""));
+      const sel = f.getSelected(), cur = Array.isArray(sel) ? sel[0] : sel;
+      f.getOptions().forEach(o => el.add(new Option(o, o, false, o === cur)));
+    } else continue;                                    // buttons and signature fields
+    const label = fieldLabel(f), wrap = document.createElement("label");
+    wrap.className = "field" + (type === "check" ? " check" : "") + (el.tagName === "TEXTAREA" ? " wide" : "");
+    if (f.isReadOnly()) el.disabled = true;
+    if (type === "check") wrap.append(el, label); else wrap.append(label, el);
+    box.appendChild(wrap); state.form.push({ name: f.getName(), type, el, label });
+  }
+  $("ff-empty").textContent = state.form.length
+    ? `${state.form.length} field(s) found. Fill them in, then save.`
+    : "This PDF has no fillable fields. You can still add your signature below, or use Edit PDF to type anywhere on the page.";
+}
+async function runFillForms(first) {
+  const doc = await PDFLib.PDFDocument.load(first.bytes.slice(0)), form = doc.getForm();
+  const wantSig = $("o-ffsig").checked;
+  if (!state.form.length && !wantSig) throw new Error("This PDF has no form fields. Tick “Add my signature” to sign it, or use Edit PDF.");
+  let filled = 0;
+  for (const f of state.form) {
+    if (f.el.disabled) continue;
+    const fld = form.getField(f.name);
+    try {
+      if (f.type === "text") { fld.setText(f.el.value); if (f.el.value) filled++; }
+      else if (f.type === "check") { f.el.checked ? fld.check() : fld.uncheck(); if (f.el.checked) filled++; }
+      else if (f.el.value) { fld.select(f.el.value); filled++; } else if (fld.clear) fld.clear();
+    } catch (e) {
+      throw new Error(`“${f.label}”: ` + (/WinAnsi|encode|character/i.test(e.message) ? "some characters aren't supported by this form's font. Use standard Latin letters." : e.message));
+    }
+  }
+  if (wantSig) {
+    const sig = await getSignature();
+    if (!sig) return "!Signature cancelled. Nothing was saved.";
+    const png = await doc.embedPng(await (await fetch(sig.url)).arrayBuffer());
+    const page = doc.getPage(Math.min(doc.getPageCount() - 1, +val("o-ffpage") || 0)), { width } = page.getSize();
+    const w = Math.min(170, width * 0.35), h = w * sig.h / sig.w, pos = val("o-ffpos");
+    page.drawImage(png, { x: pos === "left" ? 40 : pos === "center" ? (width - w) / 2 : width - w - 40, y: 48, width: w, height: h });
+  }
+  if ($("o-fflock").checked && state.form.length) {
+    try { form.flatten(); } catch { throw new Error("This form couldn't be locked. Untick “Lock answers” and try again."); }
+  }
+  download(await doc.save(), `${baseName(first.name)}-filled.pdf`);
+  return [`Filled ${filled} field(s)`, wantSig ? "signed" : "", $("o-fflock").checked && state.form.length ? "answers locked" : ""].filter(Boolean).join(", ") + ".";
+}
+
+/* ---------- Flatten ---------- */
+async function runFlatten(first) {
+  const mode = document.querySelector('input[name="fmode"]:checked').value;
+  if (mode === "forms") {
+    const doc = await PDFLib.PDFDocument.load(first.bytes.slice(0)), form = doc.getForm(), n = form.getFields().length;
+    if (!n) return "!This PDF has no form fields to lock. Choose “Everything” to flatten comments, annotations and layers into the page.";
+    form.flatten();
+    download(await doc.save(), `${baseName(first.name)}-flattened.pdf`);
+    return `Locked ${n} form field(s). The answers can no longer be edited.`;
+  }
+  const lib = await getPdfjs(), doc = await lib.getDocument({ data: first.bytes.slice(0) }).promise, pages = [], sc = clamp(val("o-fq"), 1.2, 3, 2);
+  for (let i = 1; i <= doc.numPages; i++) {
+    status(`Flattening page ${i} of ${doc.numPages}…`);
+    const r = await renderPage(doc, i, sc); pages.push({ jpg: await canvasJpg(r.cv, 0.88), width: r.w, height: r.h }); r.cv.width = r.cv.height = 0;
+  }
+  doc.destroy();
+  download(await core.rasterToPdf(PDFLib, pages), `${baseName(first.name)}-flattened.pdf`);
+  return `Flattened ${pages.length} page(s). Text is no longer selectable; run OCR if you need it searchable.`;
+}
+
+/* ---------- Crop ---------- */
+async function runCrop(first) {
+  const mm = id => clamp(val(id), 0, 500, 0) * 72 / 25.4;
+  const t = mm("o-ct"), r = mm("o-cr"), b = mm("o-cb"), l = mm("o-cl");
+  if (!t && !r && !b && !l) throw new Error("Enter at least one margin to trim.");
+  const doc = await PDFLib.PDFDocument.load(first.bytes.slice(0)), all = doc.getPages();
+  const sel = (val("o-cpages") || "").trim() ? core.parseRanges(val("o-cpages"), all.length).flatMap(([a, z]) => Array.from({ length: z - a + 1 }, (_, k) => a - 1 + k)) : all.map((_, i) => i);
+  for (const i of new Set(sel)) {
+    const p = all[i], box = p.getCropBox(), rot = ((p.getRotation().angle % 360) + 360) % 360;
+    // Margins are as you see the page; convert them to the unrotated page.
+    const [T, R, B, Lm] = rot === 90 ? [r, b, l, t] : rot === 180 ? [b, l, t, r] : rot === 270 ? [l, t, r, b] : [t, r, b, l];
+    const w = box.width - Lm - R, h = box.height - T - B;
+    if (w < 36 || h < 36) throw new Error(`Page ${i + 1} would be too small after cropping. Use smaller margins.`);
+    p.setMediaBox(box.x + Lm, box.y + B, w, h); p.setCropBox(box.x + Lm, box.y + B, w, h);
+  }
+  download(await doc.save(), `${baseName(first.name)}-cropped.pdf`);
+  return `Cropped ${new Set(sel).size} page(s).`;
+}
+
+/* ---------- Remove metadata ---------- */
+async function runMetadata(first) {
+  const L = PDFLib, doc = await L.PDFDocument.load(first.bytes.slice(0), { updateMetadata: false }), ctx = doc.context, found = [];
+  const N = k => L.PDFName.of(k);
+  const drop = (dict, k) => { const v = dict.get(N(k)); if (!v) return false; if (v instanceof L.PDFRef) ctx.delete(v); dict.delete(N(k)); return true; };
+  const infoRef = ctx.trailerInfo.Info, info = infoRef ? ctx.lookup(infoRef) : null;
+  if (info instanceof L.PDFDict) {
+    for (const [k, v] of info.entries()) { found.push(k.asString().replace(/^\//, "")); if (v instanceof L.PDFRef) ctx.delete(v); }
+    if (infoRef instanceof L.PDFRef) ctx.delete(infoRef);
+  }
+  ctx.trailerInfo.Info = ctx.register(ctx.obj({}));
+  if (drop(doc.catalog, "Metadata")) found.push("XMP metadata");
+  if (drop(doc.catalog, "PieceInfo")) found.push("Application data");
+  let pageData = 0;
+  doc.getPages().forEach(p => ["Metadata", "PieceInfo", "LastModified"].forEach(k => { if (drop(p.node, k)) pageData++; }));
+  if (pageData) found.push(`page-level data (${pageData})`);
+  if (!found.length) return "!This PDF has no document metadata to remove.";
+  download(await doc.save(), `${baseName(first.name)}-clean.pdf`);
+  return `Removed: ${found.join(", ")}. Photos inside the PDF may still carry their own camera data.`;
+}
+
+/* ---------- Batch ---------- */
+function batchSub() {
+  const el = $("o-bsub"); if (!el) return;
+  const a = val("o-bact");
+  el.innerHTML = a === "watermark" ? OPTS.watermark : a === "numbers" ? OPTS.numbers : a === "protect" ? OPTS.protect
+    : `<p class="help">Light compression keeps text selectable. Files that can't be made smaller are kept as they are.</p>`;
+}
+async function runBatch(items) {
+  const act = val("o-bact"), out = [], fails = [];
+  if (act === "protect") { if (!val("o-pw1")) throw new Error("Enter a password."); if (val("o-pw1") !== val("o-pw2")) throw new Error("The passwords don't match."); }
+  for (const [i, it] of items.entries()) {
+    status(`Processing ${i + 1} of ${items.length}: ${it.name}…`);
+    try {
+      let data, suffix;
+      if (act === "compress") { data = await core.lightCompress(PDFLib, it.bytes.slice(0)); suffix = "compressed"; if (data.byteLength >= it.size) data = new Uint8Array(it.bytes.slice(0)); }
+      else if (act === "watermark") { data = await core.addWatermark(PDFLib, it.bytes.slice(0), { text: (val("o-text") || "").trim(), size: clamp(val("o-wsize"), 10, 200, 56), opacity: clamp(val("o-op"), 0.05, 1, 0.18), angle: clamp(val("o-ang"), 0, 90, 45) }); suffix = "watermarked"; }
+      else if (act === "numbers") { data = await core.addPageNumbers(PDFLib, it.bytes.slice(0), { position: val("o-pos"), format: val("o-fmtn"), start: Math.round(clamp(val("o-start"), 1, 99999, 1)), size: clamp(val("o-fsize"), 6, 48, 11) }); suffix = "numbered"; }
+      else { data = await encryptPdf(PDFLib, it.bytes.slice(0), { userPassword: val("o-pw1"), perms: { print: $("o-print").checked, copy: $("o-copy").checked, modify: $("o-modify").checked, annotate: $("o-annot").checked } }); suffix = "protected"; }
+      out.push({ name: `${baseName(it.name)}-${suffix}.pdf`, data });
+    } catch (e) { fails.push(`${it.name} (${e.message})`); }
+  }
+  if (!out.length) throw new Error("None of the files could be processed: " + fails.join("; "));
+  if (out.length === 1) download(out[0].data, out[0].name); else await zipAndDownload(out, `paperx-batch-${act}.zip`);
+  return `Processed ${out.length} of ${items.length} file(s).` + (fails.length ? ` Skipped: ${fails.join("; ")}.` : "");
+}
+
+/* ---------- Scan to PDF ---------- */
+function percentile(hist, total, p) { let acc = 0; for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc >= total * p) return v; } return 255; }
+function cleanScan(ctx, W, H, mode) {
+  if (mode === "original") return;
+  const img = ctx.getImageData(0, 0, W, H), d = img.data, n = W * H, gray = new Uint8ClampedArray(n), hist = new Uint32Array(256);
+  for (let i = 0, k = 0; i < n; i++, k += 4) { const g = (d[k] * 0.299 + d[k + 1] * 0.587 + d[k + 2] * 0.114) | 0; gray[i] = g; hist[g]++; }
+  const bp = percentile(hist, n, 0.02), wp = Math.max(bp + 30, percentile(hist, n, 0.7)), s = 255 / (wp - bp);
+  const lv = v => (v - bp) * s;
+  if (mode === "bw") {
+    // Bradley adaptive threshold on the levelled grey image
+    const G = new Uint8ClampedArray(n); for (let i = 0; i < n; i++) G[i] = lv(gray[i]);
+    const ii = new Uint32Array((W + 1) * (H + 1)), S = Math.max(16, (Math.max(W, H) / 16) | 0), half = S >> 1;
+    for (let y = 1; y <= H; y++) { let row = 0; for (let x = 1; x <= W; x++) { row += G[(y - 1) * W + x - 1]; ii[y * (W + 1) + x] = ii[(y - 1) * (W + 1) + x] + row; } }
+    for (let y = 0; y < H; y++) {
+      const y0 = Math.max(0, y - half), y1 = Math.min(H, y + half + 1);
+      for (let x = 0; x < W; x++) {
+        const x0 = Math.max(0, x - half), x1 = Math.min(W, x + half + 1), cnt = (x1 - x0) * (y1 - y0);
+        const sum = ii[y1 * (W + 1) + x1] - ii[y0 * (W + 1) + x1] - ii[y1 * (W + 1) + x0] + ii[y0 * (W + 1) + x0];
+        const v = G[y * W + x] * cnt <= sum * 0.85 ? 0 : 255, k = (y * W + x) * 4; d[k] = d[k + 1] = d[k + 2] = v;
+      }
+    }
+  } else if (mode === "gray") {
+    for (let i = 0, k = 0; i < n; i++, k += 4) d[k] = d[k + 1] = d[k + 2] = lv(gray[i]);
+  } else {
+    // Colour: level each channel on its own, so tinted paper becomes white (simple white balance)
+    const ch = [0, 1, 2].map(c => { const h = new Uint32Array(256); for (let k = c; k < d.length; k += 4) h[d[k]]++; const b0 = percentile(h, n, 0.02); return [b0, 255 / (Math.max(b0 + 30, percentile(h, n, 0.7)) - b0)]; });
+    for (let k = 0; k < d.length; k += 4) for (let c = 0; c < 3; c++) d[k + c] = (d[k + c] - ch[c][0]) * ch[c][1];
+  }
+  ctx.putImageData(img, 0, 0);
+}
+async function runScan(items) {
+  const mode = val("o-sfilter") || "document", images = [];
+  for (const [i, it] of items.entries()) {
+    status(`Cleaning up page ${i + 1} of ${items.length}…`);
+    let bmp;
+    try { bmp = await createImageBitmap(it.file); } catch { throw new Error(`${it.name} couldn't be read as an image.`); }
+    const k = Math.min(1, 2200 / Math.max(bmp.width, bmp.height)), W = Math.round(bmp.width * k), H = Math.round(bmp.height * k);
+    const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    const ctx = cv.getContext("2d", { willReadFrequently: true }); ctx.drawImage(bmp, 0, 0, W, H); bmp.close && bmp.close();
+    cleanScan(ctx, W, H, mode);
+    images.push({ kind: "jpg", bytes: await canvasJpg(cv, mode === "bw" ? 0.9 : 0.85) }); cv.width = cv.height = 0;
+  }
+  download(await core.imagesToPdf(PDFLib, images, { pageSize: val("o-ssize") || "a4", margin: 0 }), "paperx-scan.pdf");
+  return `Created a ${images.length}-page PDF.`;
 }
 
 /* pdf.js text items in PDF space */
@@ -579,7 +941,8 @@ $("editor").querySelector(".add-img-input").addEventListener("change", async ev 
 const nav = $("toolnav");
 Object.entries(TOOLS).forEach(([id, t]) => {
   const a = document.createElement("a"); a.href = "#" + id; a.dataset.tool = id; a.textContent = t.title;
-  if (!FREE.has(id)) { const l = document.createElement("span"); l.className = "lock"; l.setAttribute("aria-label", " (Pro)"); l.textContent = "Pro"; a.appendChild(l); }
+  const tier = tierOf(id);
+  if (tier !== "free") { const l = document.createElement("span"); l.className = "lock" + (tier === "max" ? " max" : ""); l.dataset.tier = tier; l.setAttribute("aria-label", tier === "max" ? " (Max)" : " (Pro)"); l.textContent = tier === "max" ? "Max" : "Pro"; a.appendChild(l); }
   nav.appendChild(a);
 });
 
@@ -588,6 +951,8 @@ const drop = $("drop"), input = $("file");
 ["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
 drop.addEventListener("drop", e => addFiles(e.dataTransfer.files));
 input.addEventListener("change", () => { addFiles(input.files); input.value = ""; });
+$("camInput").addEventListener("change", ev => { addFiles(ev.target.files); ev.target.value = ""; });
+$("opts").addEventListener("change", e => { if (e.target.id === "o-bact") batchSub(); });
 $("clear").addEventListener("click", () => { state.items = []; state.pages = []; editor.reset(); status(""); render(); });
 $("run").addEventListener("click", async () => {
   state.busy = true; render(); status("Working…");
@@ -614,10 +979,11 @@ const msg = (id, text, kind = "") => { const el = $(id); el.textContent = text; 
 const ago = iso => { const d = Math.round((Date.now() - new Date(iso)) / 864e5); return d <= 0 ? "today" : d === 1 ? "yesterday" : d < 60 ? d + " days ago" : new Date(iso).toLocaleDateString(); };
 
 function refreshPro() {
-  const pro = licence.isPro(), b = $("licBtn");
-  b.textContent = pro ? "✓ Pro" : "Enter key"; b.classList.toggle("pro", pro);
-  b.setAttribute("aria-label", pro ? "PaperX Pro is active. Manage licence" : "Enter licence key");
-  document.querySelectorAll("#toolnav .lock").forEach(l => l.hidden = pro);
+  const pro = licence.isPro(), max = licence.isMax(), b = $("licBtn"), name = max ? PLAN.max : PLAN.pro;
+  b.textContent = pro ? (max ? "✓ Max" : "✓ Pro") : "Enter key"; b.classList.toggle("pro", pro);
+  b.setAttribute("aria-label", pro ? `${name} is active. Manage licence` : "Enter licence key");
+  document.querySelectorAll("#toolnav .lock").forEach(l => l.hidden = hasTier(l.dataset.tier));
+  $("proLine").textContent = `✓ ${name} is active in this browser`;
 }
 function renderDevices(listEl, devices, onRemove) {
   listEl.innerHTML = "";
@@ -640,9 +1006,9 @@ async function loadDevices() {
     $("devCount").textContent = `(${r.devices.length} of ${r.max || MAX_DEVICES})`;
     renderDevices(list, r.devices, async (d, b) => {
       const me = d.id === licence.deviceId();
-      if (me && !confirm("Remove PaperX Pro from this browser? You can enter your key again later.")) return;
+      if (me && !confirm("Remove your PaperX licence from this browser? You can enter your key again later.")) return;
       b.disabled = true;
-      try { await licence.removeDevice(d.id); if (me) { showView(); msg("licMsg", "PaperX Pro was removed from this browser."); } else loadDevices(); }
+      try { await licence.removeDevice(d.id); if (me) { showView(); msg("licMsg", "Your licence was removed from this browser."); } else loadDevices(); }
       catch (e) { b.disabled = false; msg("devMsg", e.message, "err"); }
     });
   } catch (e) { list.innerHTML = ""; msg("devMsg", e.message, "err"); }
@@ -664,7 +1030,7 @@ async function tryActivate() {
   const go = $("licGo"); go.disabled = true; msg("licMsg", "Checking…"); $("limitBox").hidden = true;
   try {
     const r = await licence.activate($("licKey").value);
-    if (r.ok) { $("licKey").value = ""; showView(); msg("devMsg", "✓ Unlocked. All tools are ready.", "ok"); return; }
+    if (r.ok) { $("licKey").value = ""; showView(); msg("devMsg", licence.isMax() ? "✓ PaperX Max unlocked. Every tool is ready." : "✓ PaperX Pro unlocked. All Pro tools are ready.", "ok"); return; }
     msg("licMsg", ERR[r.error] || "That key couldn't be activated.", "err");
     if (r.error === "limit") {
       $("limitBox").hidden = false;
@@ -688,7 +1054,7 @@ $("resendForm").addEventListener("submit", async ev => {
 $("licBtn").addEventListener("click", openLicence);
 $("licClose").addEventListener("click", () => dlg.close());
 document.addEventListener("click", e => { if (e.target.closest("[data-open-lic]")) openLicence(); });
-document.querySelectorAll("[data-cfg=price]").forEach(el => el.textContent = CFG.price || "$4.99");
+document.querySelectorAll("[data-cfg]").forEach(el => { const v = CFG[el.dataset.cfg]; if (v) el.textContent = v; });
 
 refreshPro();
 const fromSuccess = location.hash.startsWith("#key=") ? decodeURIComponent(location.hash.slice(5)) : "";

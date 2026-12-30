@@ -77,6 +77,10 @@
 .home .tool .tag{font-size:11px;font-weight:500;padding:2px 8px;border-radius:6px;border:0;background:var(--tint);color:var(--muted)}
 .home .tool:hover .tag{background:var(--bg)}
 .home .tool .tag.pro{background:var(--soft);color:var(--accent)}
+.home .tool .tag.max{background:var(--fg);color:var(--bg)}
+.home .tool.soon{background:var(--tint);border-style:dashed;cursor:default}
+.home .tool.soon:hover{background:var(--tint);border-color:var(--line)}
+.home .tool.soon svg,.home .tool.soon b{opacity:.55}
 
 /* Privacy */
 .home .feat{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border-top:1px solid var(--line)}
@@ -87,7 +91,13 @@
 .home .feat p{margin:0;color:var(--muted);font-size:14px;line-height:1.55}
 
 /* Pricing */
-.home .plans{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:860px;margin:0 auto}
+.home .plans{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;max-width:1080px;margin:0 auto}
+.home .plan.max{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.home .plan.max .btn{background:var(--accent);color:#fff}
+.home .plan.max li::before{border-color:var(--accent)}
+.home .plan li.soon{color:var(--muted)}
+.home .plan li.soon::before{border-color:var(--faint)}
+.home .plan li.inc{font-weight:500}
 .home .plan{border:1px solid var(--line);border-radius:16px;padding:32px;background:var(--bg);display:flex;flex-direction:column}
 .home .plan.pro{border-color:var(--fg);box-shadow:0 1px 0 var(--fg)}
 .home .plan h3{font-size:15px;font-weight:550;margin:0;display:flex;justify-content:space-between;align-items:center}
@@ -128,6 +138,7 @@
   .home .feat{grid-template-columns:1fr 1fr}
   .home .feat > div:nth-child(3){padding-left:0;border-left:0}
   .home .faq{grid-template-columns:1fr;gap:28px}
+  .home .plans{grid-template-columns:1fr;max-width:520px}
 }
 @media (max-width:680px){
   .home .wrap,.home nav{padding-inline:20px}
@@ -173,7 +184,7 @@
 
 <section id="tools-section" aria-labelledby="th">
   <div class="shead">
-    <div><span class="kicker">Tools</span><h2 id="th">Every tool you need</h2><p class="sub">21 tools for converting, editing and securing documents.</p></div>
+    <div><span class="kicker">Tools</span><h2 id="th">Every tool you need</h2><p class="sub">28 tools for converting, editing, securing and scanning documents.</p></div>
     <div class="tabs" role="group" aria-label="Filter tools">
       <button type="button" data-cat="all" aria-pressed="true">All</button><button type="button" data-cat="convert" aria-pressed="false">Convert</button><button type="button" data-cat="edit" aria-pressed="false">Edit</button><button type="button" data-cat="organise" aria-pressed="false">Organise</button><button type="button" data-cat="optimise" aria-pressed="false">Optimise</button><button type="button" data-cat="security" aria-pressed="false">Security</button>
     </div>
@@ -204,12 +215,19 @@
     <div class="plan pro">
       <h3>PaperX Pro <em>One-time</em></h3>
       <div class="amt"><span data-cfg="price">$4.99</span><small>once</small></div>
-      <p class="note">Everything, with no limits.</p>
-      <ul><li>All 21 tools, including Edit, Sign, Redact, OCR and every conversion</li><li>No file-size or page limits</li><li>Use on up to 5 devices</li><li>All future updates included</li><li>No ads, no tracking, no account</li><li>14-day refund guarantee</li></ul>
-      <a class="btn" data-buy href="#">Buy now</a>
-    </div>
+      <p class="note">All 21 tools, with no limits.</p>
+      <ul><li>All 21 tools, including Edit, Sign, Redact, OCR and every conversion</li><li>No file-size or page limits</li><li>Use on up to 5 devices</li><li>Free updates to Pro tools</li><li>No ads, no tracking, no account</li><li>14-day refund guarantee</li></ul>
+        <a class="btn" data-buy href="#">Buy Pro</a>
+      </div>
+      <div class="plan max">
+        <h3>PaperX Max <em>Everything</em></h3>
+        <div class="amt"><span data-cfg="maxPrice">$7.99</span><small>once</small></div>
+        <p class="note">Everything in Pro, plus power tools.</p>
+        <ul><li class="inc">Everything in PaperX Pro</li><li>Compare PDFs</li><li>Fill &amp; sign forms</li><li>Flatten PDF</li><li>Crop pages</li><li>Remove metadata</li><li>Batch processing</li><li>Scan to PDF</li><li class="soon">PDF → PDF/A (coming soon)</li><li>All future updates included</li></ul>
+        <a class="btn" data-buy="max" href="#">Buy Max</a>
+      </div>
   </div>
-  <p class="finep">Local taxes may apply at checkout.</p>
+  <p class="finep">One-time payments. Local taxes may apply at checkout. Each plan works on up to 5 devices.</p>
 </section>
 
 <section id="faq" aria-labelledby="fq">
@@ -218,7 +236,8 @@
     <div>
       <details><summary>Are my files uploaded anywhere?</summary><p>No. PaperX processes files in your browser, so your documents stay on your device.</p></details>
       <details><summary>Is it really a one-time payment?</summary><p>Yes. You pay <span data-cfg="price">$4.99</span> once. There's no subscription and no renewal.</p></details>
-      <details><summary>What's free and what's Pro?</summary><p>Merge, Split, Organise pages, Images → PDF and PDF → Images are free for files up to 10 MB and 20 pages. PaperX Pro unlocks all 21 tools, including edit, sign, redact, protect, unlock, compress, OCR and Word, Excel and PowerPoint conversions, with no limits.</p></details>
+      <details><summary>What's in Free, Pro and Max?</summary><p>Merge, Split, Organise pages, Images → PDF and PDF → Images are free for files up to 10 MB and 20 pages. PaperX Pro unlocks all 21 tools, including edit, sign, redact, protect, unlock, compress, OCR and Word, Excel and PowerPoint conversions, with no limits. PaperX Max includes everything in Pro, plus Compare PDFs, Fill &amp; sign forms, Flatten, Crop pages, Remove metadata, Batch processing and Scan to PDF. PDF → PDF/A is coming soon to Max.</p></details>
+        <details><summary>I already have Pro. How do I get Max?</summary><p>PaperX Max is a separate one-time purchase of <span data-cfg="maxPrice">$7.99</span>. Buy Max and enter the new key in each browser. Your Pro key keeps working too.</p></details>
       <details><summary>How do I unlock Pro after buying?</summary><p>Your licence key appears after checkout and is emailed to you. Open PaperX, tap <b>Enter key</b> and paste it. No account or password needed.</p></details>
       <details><summary>Can I use it on more than one device?</summary><p>Yes. One key works on up to 5 browsers or devices, such as your laptop, phone and tablet. Enter the key once in each. You can remove old devices yourself from the licence screen. Private windows and clearing your browser data will ask for the key again.</p></details>
       <details><summary>I lost my licence key</summary><p>Open PaperX, tap <b>Enter key</b>, then <b>Lost your key?</b> and enter the email you used at checkout. We'll email it to you again.</p></details>

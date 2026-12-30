@@ -37,7 +37,8 @@
     try { r = await (await fetch(c.licenceApi || "/.netlify/functions/licence", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "claim", txn }) })).json(); }
     catch { r = { ok: false, error: "pending" }; }
     if (r.ok) {
-      $("lead").textContent = r.emailed ? "Here's your licence key. We've also emailed it to you." : "Here's your licence key. Copy it and keep it somewhere safe, such as a note or password manager.";
+      const plan = r.plan === "max" ? "PaperX Max" : "PaperX Pro";
+      $("lead").textContent = r.emailed ? `Here's your ${plan} licence key. We've also emailed it to you.` : `Here's your ${plan} licence key. Copy it and keep it somewhere safe, such as a note or password manager.`;
       $("key").textContent = r.key; $("keybox").hidden = false; $("go").hidden = false; $("steps").hidden = false;
       $("activate").href = "app.html#key=" + encodeURIComponent(r.key);
       $("copy").addEventListener("click", async () => {

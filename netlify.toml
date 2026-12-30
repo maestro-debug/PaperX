@@ -5,7 +5,7 @@
 [functions]
   directory = "netlify/functions"
 
-# Don't publish server code or the store layout as website files
+# Don't publish server code as website files
 [[redirects]]
   from = "/netlify/*"
   to = "/404.html"

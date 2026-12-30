@@ -25,12 +25,14 @@
       paddleReady = true;
     } catch (err) { console.error("Paddle failed to initialise:", err); }
   }
+  /* data-buy = Pro, data-buy="max" = Max */
   document.querySelectorAll("[data-buy]").forEach(el => {
     el.href = "#";
     el.addEventListener("click", e => {
       e.preventDefault();
-      if (!paddleReady || isPlaceholder(c.paddlePriceId)) { alert("Checkout is not configured yet. Add your Paddle token and price ID in config.js."); return; }
-      Paddle.Checkout.open({ items: [{ priceId: c.paddlePriceId, quantity: 1 }] });
+      const max = el.dataset.buy === "max", priceId = max ? c.paddleMaxPriceId : c.paddlePriceId;
+      if (!paddleReady || isPlaceholder(priceId)) { alert(`Checkout is not configured yet. Add your Paddle token and ${max ? "PaperX Max " : ""}price ID in config.js.`); return; }
+      Paddle.Checkout.open({ items: [{ priceId, quantity: 1 }] });
     });
   });
 
@@ -48,7 +50,15 @@
     convert:'<path d="M4 7h13l-3-3M20 17H7l3 3"/>',
     image:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 16l5-5 5 5 3-3 5 5"/><circle cx="16" cy="9" r="1.5"/>',
     pages:'<path d="M7 3h10v18H7zM10 8h4M10 12h4M10 16h2"/>',
-    water:'<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/>'
+    water:'<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/>',
+    compare:'<path d="M4 4h7v16H4zM13 4h7v16h-7M7 9h1M7 13h1M16 9h1M16 13h1"/>',
+    form:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16l2 2 4-4"/>',
+    flatten:'<path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/>',
+    crop:'<path d="M6 2v16h16M2 6h16v16"/>',
+    meta:'<path d="M4 7h16M4 12h10M4 17h7M17 15l4 4M21 15l-4 4"/>',
+    batch:'<rect x="7" y="3" width="13" height="15" rx="2"/><path d="M4 7v12a2 2 0 0 0 2 2h10"/>',
+    scan:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+    archive:'<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11h14V8M10 12h4"/>'
   };
   const tools = [
     ["Merge PDF","Combine several PDFs into one.","merge","organise","merge"],
@@ -71,7 +81,15 @@
     ["PowerPoint → PDF",".pptx to PDF.","convert","convert","ppt2pdf"],
     ["Images → PDF","JPG, PNG and more into one PDF.","image","convert","img2pdf"],
     ["PDF → Images","Every page as JPG or PNG.","image","convert","pdf2img"],
-    ["Any file → PDF","Text, Markdown, HTML, RTF and more.","convert","convert","any2pdf"]
+    ["Any file → PDF","Text, Markdown, HTML, RTF and more.","convert","convert","any2pdf"],
+    ["Compare PDFs","Spot every change between two versions.","compare","optimise","compare"],
+    ["Fill & sign forms","Complete PDF forms, sign and lock them.","form","edit","fillforms"],
+    ["Flatten PDF","Lock form fields and annotations.","flatten","optimise","flatten"],
+    ["Crop pages","Trim margins from any page.","crop","organise","crop"],
+    ["Remove metadata","Strip author and edit history.","meta","security","metadata"],
+    ["Batch processing","Compress or watermark many files at once.","batch","optimise","batch"],
+    ["Scan to PDF","Turn phone photos into a clean PDF.","scan","convert","scan"],
+    ["PDF → PDF/A","Archive-ready PDFs.","archive","convert"]
   ];
 
   const grid = $("tools");
@@ -81,8 +99,11 @@
       const d = document.createElement(id ? "a" : "div"); d.className = "tool" + (id ? "" : " soon");
       if (id) d.href = "app.html#" + id;
       d.innerHTML = `<span class="tag"></span><svg viewBox="0 0 24 24" aria-hidden="true">${icons[ic]}</svg><b></b><p></p>`;
-      const freeIds = (window.PAPERX && window.PAPERX.freeTools) || ["merge","split","organise","img2pdf","pdf2img"];
-      d.querySelector(".tag").textContent = !id ? "Soon" : freeIds.includes(id) ? "Free" : "Pro"; if (id && !freeIds.includes(id)) d.querySelector(".tag").classList.add("pro"); d.querySelector("b").textContent = name; d.querySelector("p").textContent = desc;
+      const freeIds = c.freeTools || ["merge","split","organise","img2pdf","pdf2img"];
+      const maxIds = c.maxTools || ["compare","fillforms","flatten","crop","metadata","batch","scan"];
+      const tier = !id ? "soon" : freeIds.includes(id) ? "free" : maxIds.includes(id) ? "max" : "pro";
+      const tag = d.querySelector(".tag"); tag.textContent = { soon: "Max · Soon", free: "Free", pro: "Pro", max: "Max" }[tier];
+      if (tier !== "free") tag.classList.add(tier === "soon" ? "max" : tier); d.querySelector("b").textContent = name; d.querySelector("p").textContent = desc;
       grid.appendChild(d);
     });
   };
@@ -98,12 +119,12 @@
   const drop = $("drop"), input = $("file"), out = $("suggest");
   const suggestFor = name => {
     const ext = (name.split(".").pop() || "").toLowerCase();
-    if (ext === "pdf") return ["Edit|edit", "Sign|sign", "Compress|compress", "Merge|merge", "Split|split", "Redact|redact", "Protect|protect", "PDF → Word|pdf2word", "PDF → Excel|pdf2excel", "OCR|ocr"];
+    if (ext === "pdf") return ["Edit|edit", "Sign|sign", "Fill & sign forms|fillforms", "Compress|compress", "Merge|merge", "Split|split", "Compare|compare", "Redact|redact", "Protect|protect", "Remove metadata|metadata", "PDF → Word|pdf2word", "PDF → Excel|pdf2excel", "OCR|ocr"];
     if (["docx","odt"].includes(ext)) return ["Word → PDF|word2pdf"];
     if (["xlsx","csv"].includes(ext)) return ["Excel → PDF|excel2pdf"];
     if (ext === "pptx") return ["PowerPoint → PDF|ppt2pdf"];
     if (["doc","xls","ppt"].includes(ext)) return ["Save as .docx, .xlsx or .pptx first"];
-    if (["jpg","jpeg","png","webp","gif","bmp"].includes(ext)) return ["Images → PDF|img2pdf", "OCR|ocr"];
+    if (["jpg","jpeg","png","webp","gif","bmp"].includes(ext)) return ["Images → PDF|img2pdf", "Scan to PDF|scan", "OCR|ocr"];
     if (["txt","md","markdown","html","htm","rtf","json","xml","log"].includes(ext)) return ["Any file → PDF|any2pdf"];
     return [];
   };

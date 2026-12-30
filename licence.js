@@ -3,10 +3,11 @@
    so the whole flow can be tried before the real backend (stage 2) exists.
 
    Server contract (POST JSON):
-     {action:"activate", key, deviceId, deviceName} -> {ok:true, devices, max} | {ok:false, error:"invalid"|"revoked"|"limit", devices?, max?}
-     {action:"validate", key, deviceId}             -> {ok:true} | {ok:false, error:"invalid"|"revoked"|"removed"}
-     {action:"devices",  key, deviceId}             -> {ok:true, devices, max}
-     {action:"remove",   key, deviceId, removeId}   -> {ok:true, devices, max}
+     {action:"activate", key, deviceId, deviceName} -> {ok:true, plan, devices, max} | {ok:false, error:"invalid"|"revoked"|"limit", devices?, max?}
+     {action:"validate", key, deviceId}             -> {ok:true, plan} | {ok:false, error:"invalid"|"revoked"|"removed"}
+     {action:"devices",  key, deviceId}             -> {ok:true, plan, devices, max}
+     {action:"remove",   key, deviceId, removeId}   -> {ok:true, plan, devices, max}
+     plan = "pro" | "max"
      {action:"resend",   email}                     -> {ok:true}   (always, so emails can't be probed)
    device = {id, name, lastSeen (ISO date)} */
 
@@ -35,7 +36,7 @@ export function createLicence({ api = "", testMode = false, storage = globalThis
 
   let deviceId = read(LS_DEV);
   if (!deviceId) { deviceId = randomId(); write(LS_DEV, deviceId); }
-  let lic = read(LS_LIC);                          // {key, validatedAt}
+  let lic = read(LS_LIC);                          // {key, validatedAt, plan}
 
   const changed = () => onChange && onChange(isPro());
   async function call(body) {
@@ -48,14 +49,21 @@ export function createLicence({ api = "", testMode = false, storage = globalThis
     return r.json();
   }
 
-  const isPro = () => !!(lic && lic.key);
+  const isPro = () => !!(lic && lic.key);                       // any paid plan
+  const plan = () => (lic ? (lic.plan === "max" ? "max" : "pro") : null);
+  const isMax = () => plan() === "max";
   const key = () => (lic ? lic.key : null);
+  /* The server is the source of truth for the plan (e.g. if support upgrades a key). */
+  function syncPlan(p) {
+    if (!lic || (p !== "pro" && p !== "max") || p === lic.plan) return;
+    lic.plan = p; write(LS_LIC, lic); changed();
+  }
 
   async function activate(input) {
     const k = normaliseKey(input);
     if (!k) return { ok: false, error: "format" };
     const res = await call({ action: "activate", key: k, deviceId, deviceName: deviceName() });
-    if (res.ok) { lic = { key: k, validatedAt: now() }; write(LS_LIC, lic); changed(); }
+    if (res.ok) { lic = { key: k, validatedAt: now(), plan: res.plan === "max" ? "max" : "pro" }; write(LS_LIC, lic); changed(); }
     return { ...res, key: k };
   }
 
@@ -66,12 +74,17 @@ export function createLicence({ api = "", testMode = false, storage = globalThis
     if (!force && now() - (lic.validatedAt || 0) < REVALIDATE_MS) return { ok: true, cached: true };
     let res;
     try { res = await call({ action: "validate", key: lic.key, deviceId }); } catch { return { ok: true, offline: true }; }
-    if (res && res.ok) { lic.validatedAt = now(); write(LS_LIC, lic); return { ok: true }; }
+    if (res && res.ok) { lic.validatedAt = now(); write(LS_LIC, lic); syncPlan(res.plan); return { ok: true }; }
     if (res && ["revoked", "removed", "invalid"].includes(res.error)) { forget(); return res; }
     return { ok: true, offline: true };
   }
 
-  const devices = (k = key()) => (k ? call({ action: "devices", key: k, deviceId }) : Promise.resolve({ ok: false }));
+  async function devices(k = key()) {
+    if (!k) return { ok: false };
+    const res = await call({ action: "devices", key: k, deviceId });
+    if (res && res.ok && k === key()) syncPlan(res.plan);
+    return res;
+  }
   async function removeDevice(removeId, k = key()) {
     const res = await call({ action: "remove", key: k, deviceId, removeId });
     if (res.ok && removeId === deviceId && k === key()) forget();
@@ -90,26 +103,28 @@ export function createLicence({ api = "", testMode = false, storage = globalThis
     const db = read(LS_MOCK) || { keys: {
       "PAPERX-TEST-TEST-TEST": { status: "active", devices: [{ id: "demo-1", name: "Safari on iPhone", lastSeen: iso(now() - 5 * day) }] },
       "PAPERX-FFFF-FFFF-FFFF": { status: "active", devices: ["Chrome on Windows", "Safari on iPhone", "Edge on Windows", "Chrome on Android", "Safari on Mac"].map((n, i) => ({ id: "full-" + i, name: n, lastSeen: iso(now() - (i + 1) * day) })) },
-      "PAPERX-RRRR-RRRR-RRRR": { status: "revoked", devices: [] }
+      "PAPERX-RRRR-RRRR-RRRR": { status: "revoked", devices: [] },
+      "PAPERX-MAXX-MAXX-MAXX": { status: "active", plan: "max", devices: [] }
     } };
     const save = () => write(LS_MOCK, db), MAX = 5, rec = db.keys[b.key];
     if (b.action === "resend") return { ok: true };
     if (!rec) return { ok: false, error: "invalid" };
     if (rec.status === "revoked") return { ok: false, error: "revoked" };
-    const out = () => ({ ok: true, devices: rec.devices, max: MAX });
+    const p = rec.plan === "max" ? "max" : "pro";
+    const out = () => ({ ok: true, plan: p, devices: rec.devices, max: MAX });
     if (b.action === "activate") {
       const d = rec.devices.find(x => x.id === b.deviceId);
       if (d) { d.lastSeen = iso(now()); save(); return out(); }
       if (rec.devices.length >= MAX) return { ok: false, error: "limit", devices: rec.devices, max: MAX };
       rec.devices.push({ id: b.deviceId, name: b.deviceName, lastSeen: iso(now()) }); save(); return out();
     }
-    if (b.action === "validate") { const d = rec.devices.find(x => x.id === b.deviceId); if (!d) return { ok: false, error: "removed" }; d.lastSeen = iso(now()); save(); return { ok: true }; }
+    if (b.action === "validate") { const d = rec.devices.find(x => x.id === b.deviceId); if (!d) return { ok: false, error: "removed" }; d.lastSeen = iso(now()); save(); return { ok: true, plan: p }; }
     if (b.action === "devices") return out();
     if (b.action === "remove") { rec.devices = rec.devices.filter(x => x.id !== b.removeId); save(); return out(); }
     return { ok: false, error: "invalid" };
   }
 
-  return { isPro, key, deviceId: () => deviceId, activate, revalidate, devices, removeDevice, resend, forget, testMode };
+  return { isPro, isMax, plan, key, deviceId: () => deviceId, activate, revalidate, devices, removeDevice, resend, forget, testMode };
 }
 
 function randomId() {
