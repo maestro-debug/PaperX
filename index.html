@@ -2,54 +2,251 @@
 <title>PaperX — Converter and Editor all in one place</title>
 <meta name="description" content="PaperX: convert, organise and edit PDFs and documents in your browser. Your files never leave your device. One-time $4.99.">
 <meta property="og:title" content="PaperX"><meta property="og:description" content="Converter and Editor all in one place. One-time $4.99.">
-<meta name="theme-color" content="#4f46e5">
+<meta name="theme-color" content="#ffffff">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 30%22%3E%3Cpath d=%22M0 3a3 3 0 0 1 3-3h13l8 8v19a3 3 0 0 1-3 3H3a3 3 0 0 1-3-3z%22 fill=%22%234f46e5%22/%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css"></head><body><div class="wrap">
-<nav><a class="brand" href="index.html"><i></i>Paper<b>X</b></a><div class="links"><a href="#tools-section">Tools</a><a href="#privacy">Privacy</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a><a class="cta" href="app.html" style="color:var(--fg);font-weight:600">Open app</a></div></nav>
+<link rel="stylesheet" href="styles.css">
+<style>
+/* Landing page only. Everything is scoped to body.home so the app and legal pages are unaffected. */
+.home{--bg:#ffffff;--fg:#0a0a0b;--muted:#6b6f78;--faint:#9a9ea6;--line:#ececee;--card:#ffffff;--tint:#f7f7f8;--accent:#4f46e5;--soft:#f1f0fe}
+@media (prefers-color-scheme:dark){.home{--bg:#0a0a0b;--fg:#f4f4f5;--muted:#a1a1aa;--faint:#71717a;--line:#1f1f23;--card:#0f0f11;--tint:#131316;--accent:#8b85ff;--soft:#17162a}}
+.home{background:var(--bg);color:var(--fg);font-feature-settings:"ss01","cv11";letter-spacing:-.005em}
+.home .wrap{max-width:1120px;padding:0 28px}
+.home a:focus-visible,.home button:focus-visible,.home summary:focus-visible,.home label:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:8px}
 
-<header class="hero">
-<span class="pill">🔒 Files stay on your device</span>
-<h1>Converter and Editor<br><span>all in one place.</span></h1>
-<p class="lead">Convert, organise and edit PDFs and documents, right in your browser. No uploads, no subscription.</p>
-<a class="btn" href="app.html">Open PaperX</a><a class="btn ghost" href="#tools-section">See all tools</a>
-<p class="small" style="margin-top:14px">One-time payment · Lifetime access · No account</p>
-<div class="drop" id="drop"><strong>Drop a file to see what PaperX can do</strong>
-<span class="hint">PDF, Word, Excel, PowerPoint, images or text — or <label for="file">browse</label></span><input type="file" id="file">
-<div id="suggest" aria-live="polite"></div></div>
-</header>
+/* Nav */
+.home .topbar{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:saturate(180%) blur(12px);-webkit-backdrop-filter:saturate(180%) blur(12px);border-bottom:1px solid transparent;transition:border-color .2s}
+.home .topbar.scrolled{border-bottom-color:var(--line)}
+.home nav{padding:18px 0;max-width:1120px;margin:0 auto;padding-inline:28px}
+.home .brand{font-size:18px;gap:9px}.home .brand i{width:17px;height:21px;border-radius:3px}
+.home nav .links{display:flex;align-items:center;gap:30px}
+.home nav .links a{margin:0;font-size:14px;color:var(--muted);text-decoration:none;transition:color .15s}
+.home nav .links a:hover{color:var(--fg)}
+.home nav .links a.navcta{color:var(--bg);background:var(--fg);padding:8px 15px;border-radius:9px;font-weight:500}
+.home nav .links a.navcta:hover{color:var(--bg);opacity:.86}
 
-<section id="tools-section" aria-labelledby="th"><h2 id="th">Every tool you need</h2><p class="sub">21 tools for converting, editing and securing documents.</p>
-<div class="tabs" role="group" aria-label="Filter tools">
-<button type="button" data-cat="all" aria-pressed="true">All</button><button type="button" data-cat="convert" aria-pressed="false">Convert</button><button type="button" data-cat="edit" aria-pressed="false">Edit</button><button type="button" data-cat="organise" aria-pressed="false">Organise</button><button type="button" data-cat="optimise" aria-pressed="false">Optimise</button><button type="button" data-cat="security" aria-pressed="false">Security</button></div>
-<div class="grid" id="tools"></div></section>
+/* Buttons */
+.home .btn{font-size:15px;font-weight:500;padding:12px 20px;border-radius:10px;transition:opacity .15s,border-color .15s;margin:0}
+.home .btn.ghost{border:1px solid var(--line);background:var(--bg);color:var(--fg);margin:0}
+.home .btn.ghost:hover{opacity:1;border-color:var(--faint)}
+.home .ctas{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 
-<section id="privacy" aria-labelledby="ph"><h2 id="ph">Private by design</h2><p class="sub">Your documents are yours. PaperX keeps it that way.</p>
-<div class="feat">
-<div><b>No uploads</b><p>Files are processed in your browser. They never reach our servers.</p></div>
-<div><b>Real redaction</b><p>Redacted pages are flattened, so hidden text can't be copied or recovered.</p></div>
-<div><b>No account, no tracking</b><p>Open PaperX and start working.</p></div>
-<div><b>Works everywhere</b><p>Any modern browser on Windows, Mac, iPhone, iPad or Android.</p></div>
-</div></section>
+/* Hero */
+.home .hero{padding:96px 0 0;text-align:center}
+.home .eyebrow{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:5px 12px 5px 10px;background:var(--bg)}
+.home .eyebrow svg{width:14px;height:14px;stroke:var(--accent);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.home h1{font-size:clamp(40px,7vw,76px);font-weight:650;letter-spacing:-.045em;line-height:1.02;margin:26px 0 20px}
+.home h1 span{color:var(--faint)}
+.home .lead{font-size:clamp(17px,2vw,19px);line-height:1.55;color:var(--muted);max-width:560px;margin:0 auto 34px}
+.home .meta{margin:20px 0 0;font-size:13px;color:var(--faint);display:flex;gap:18px;justify-content:center;flex-wrap:wrap}
+.home .meta span{display:inline-flex;align-items:center;gap:6px}
+.home .meta span::before{content:"";width:4px;height:4px;border-radius:50%;background:var(--line)}
+.home .meta span:first-child::before{display:none}
 
-<section id="pricing" aria-labelledby="pr"><h2 id="pr" style="text-align:center">Simple pricing</h2><p class="sub" style="text-align:center">Pay once. Use it forever.</p>
-<div class="price"><div class="amt"><span data-cfg="price">$4.99</span> <small>once</small></div>
-<ul><li>All 21 tools, including Edit, Sign, Redact, OCR and every conversion</li><li>No file-size or page limits</li><li>Use on up to 5 devices</li><li>All future updates included</li><li>No ads, no tracking, no account</li><li>14-day refund guarantee</li></ul>
-<a class="btn" data-buy href="#" style="width:100%">Buy now</a>
-<p class="small" style="margin-top:14px">Local taxes may apply at checkout.</p></div>
-<p class="small" style="text-align:center;margin-top:18px">Free forever: Merge, Split, Organise, Images → PDF and PDF → Images, for files up to 10 MB and 20 pages.</p></section>
+/* Drop zone */
+.home .drop{margin:64px auto 0;max-width:820px;border:1px dashed color-mix(in srgb,var(--faint) 55%,transparent);border-radius:16px;padding:44px 24px;background:var(--tint);text-align:center;transition:border-color .2s,background .2s}
+.home .drop.over{border-color:var(--accent);background:var(--soft)}
+.home .drop .dicon{width:40px;height:40px;margin:0 auto 14px;border-radius:10px;background:var(--bg);border:1px solid var(--line);display:grid;place-items:center}
+.home .drop .dicon svg{width:18px;height:18px;stroke:var(--fg);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.home .drop strong{font-size:16px;font-weight:550}
+.home .drop .hint{display:block;margin-top:4px;font-size:14px;color:var(--muted)}
+.home .drop label{color:var(--fg);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--faint)}
+.home #suggest{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:0}
+.home #suggest:not(:empty){margin-top:20px}
+.home #suggest .small{color:var(--muted);font-size:13px}
+.home #suggest a,.home #suggest span:not(.small){font-size:13px;padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);text-decoration:none}
+.home #suggest a:hover{border-color:var(--accent);color:var(--accent)}
 
-<section id="faq" aria-labelledby="fq"><h2 id="fq">FAQ</h2>
-<details><summary>Are my files uploaded anywhere?</summary><p>No. PaperX processes files in your browser, so your documents stay on your device.</p></details>
-<details><summary>Is it really a one-time payment?</summary><p>Yes. You pay <span data-cfg="price">$4.99</span> once. There's no subscription and no renewal.</p></details>
-<details><summary>What's free and what's Pro?</summary><p>Merge, Split, Organise pages, Images → PDF and PDF → Images are free for files up to 10 MB and 20 pages. PaperX Pro unlocks all 21 tools, including edit, sign, redact, protect, unlock, compress, OCR and Word, Excel and PowerPoint conversions, with no limits.</p></details>
-<details><summary>How do I unlock Pro after buying?</summary><p>Your licence key appears after checkout and is emailed to you. Open PaperX, tap <b>Enter key</b> and paste it. No account or password needed.</p></details>
-<details><summary>Can I use it on more than one device?</summary><p>Yes. One key works on up to 5 browsers or devices, such as your laptop, phone and tablet. Enter the key once in each. You can remove old devices yourself from the licence screen. Private windows and clearing your browser data will ask for the key again.</p></details>
-<details><summary>I lost my licence key</summary><p>Open PaperX, tap <b>Enter key</b>, then <b>Lost your key?</b> and enter the email you used at checkout. We'll email it to you again.</p></details>
-<details><summary>Which formats can I convert?</summary><p>PDF to and from Word (.docx), Excel (.xlsx) and PowerPoint (.pptx), plus OpenDocument text, CSV, text, Markdown, HTML, RTF, JSON and images to PDF. Older .doc, .xls and .ppt files need to be saved in the newer format first.</p></details>
-<details><summary>How accurate are conversions?</summary><p>Text, headings, lists, tables and images come across well. Complex layouts, unusual fonts and non-Latin scripts may not match the original exactly. “PDF to Word” also offers an exact-look mode.</p></details>
-<details><summary>Does OCR upload my files?</summary><p>No. The OCR engine and language data download to your browser the first time you use it. Your files are read on your device.</p></details>
-<details><summary>Can I get a refund?</summary><p>Yes, within 14 days of purchase. See our <a href="refund.html">refund policy</a>.</p></details>
+/* Sections */
+.home section{padding:120px 0 0}
+.home .shead{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;margin-bottom:36px}
+.home .kicker{display:block;font-size:13px;font-weight:500;color:var(--accent);margin-bottom:10px}
+.home h2{font-size:clamp(28px,3.6vw,40px);font-weight:650;letter-spacing:-.035em;line-height:1.1;margin:0}
+.home .sub{color:var(--muted);font-size:16px;margin:10px 0 0;max-width:460px}
+
+/* Tool filter + grid */
+.home .tabs{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--tint);margin:0;flex-wrap:wrap}
+.home .tabs button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:13px;padding:6px 12px;border-radius:7px;cursor:pointer}
+.home .tabs button:hover{color:var(--fg)}
+.home .tabs button[aria-pressed="true"]{background:var(--bg);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.06),0 0 0 1px var(--line)}
+.home .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.home .tool{display:block;border:1px solid var(--line);border-radius:12px;padding:22px;background:var(--bg);text-decoration:none;color:inherit;transition:background .15s,border-color .15s}
+.home .tool:hover{transform:none;background:var(--tint);border-color:color-mix(in srgb,var(--faint) 45%,var(--line))}
+.home .tool svg{width:20px;height:20px;stroke:var(--fg);stroke-width:1.6}
+.home .tool b{font-size:15px;font-weight:550;margin:16px 0 4px}
+.home .tool p{font-size:14px;line-height:1.5}
+.home .tool .tag{font-size:11px;font-weight:500;padding:2px 8px;border-radius:6px;border:0;background:var(--tint);color:var(--muted)}
+.home .tool:hover .tag{background:var(--bg)}
+.home .tool .tag.pro{background:var(--soft);color:var(--accent)}
+
+/* Privacy */
+.home .feat{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border-top:1px solid var(--line)}
+.home .feat > div{padding:28px 28px 0 0}
+.home .feat > div + div{padding-left:28px;border-left:1px solid var(--line)}
+.home .feat .fi{width:20px;height:20px;stroke:var(--accent);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;margin-bottom:16px}
+.home .feat b{display:block;font-size:15px;font-weight:550;margin-bottom:6px}
+.home .feat p{margin:0;color:var(--muted);font-size:14px;line-height:1.55}
+
+/* Pricing */
+.home .plans{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:860px;margin:0 auto}
+.home .plan{border:1px solid var(--line);border-radius:16px;padding:32px;background:var(--bg);display:flex;flex-direction:column}
+.home .plan.pro{border-color:var(--fg);box-shadow:0 1px 0 var(--fg)}
+.home .plan h3{font-size:15px;font-weight:550;margin:0;display:flex;justify-content:space-between;align-items:center}
+.home .plan h3 em{font-style:normal;font-size:12px;font-weight:500;color:var(--accent);background:var(--soft);padding:3px 9px;border-radius:6px}
+.home .plan .amt{font-size:44px;font-weight:650;letter-spacing:-.04em;margin:18px 0 2px;line-height:1}
+.home .plan .amt small{font-size:14px;font-weight:400;color:var(--muted);letter-spacing:0;margin-left:4px}
+.home .plan .note{font-size:14px;color:var(--muted);margin:6px 0 24px}
+.home .plan ul{list-style:none;padding:0;margin:0 0 28px;flex:1}
+.home .plan li{position:relative;padding:7px 0 7px 26px;font-size:14px;color:var(--fg)}
+.home .plan li::before{content:"";position:absolute;left:2px;top:13px;width:10px;height:5px;border-left:1.6px solid var(--accent);border-bottom:1.6px solid var(--accent);transform:rotate(-45deg)}
+.home .plan:not(.pro) li::before{border-color:var(--faint)}
+.home .plan .btn{width:100%;text-align:center}
+.home .finep{text-align:center;font-size:13px;color:var(--faint);margin:18px 0 0}
+
+/* FAQ */
+.home .faq{display:grid;grid-template-columns:1fr 1.7fr;gap:64px}
+.home .faq .sub a{color:var(--fg)}
+.home details{border-bottom:1px solid var(--line)}
+.home details:first-child{border-top:1px solid var(--line)}
+.home summary{list-style:none;cursor:pointer;padding:20px 36px 20px 0;font-size:15px;font-weight:500;position:relative}
+.home summary::-webkit-details-marker{display:none}
+.home summary::after,.home summary::before{content:"";position:absolute;right:6px;top:50%;width:12px;height:1.5px;background:var(--muted);transition:transform .2s}
+.home summary::before{transform:rotate(90deg)}
+.home details[open] summary::before{transform:rotate(0)}
+.home details p{margin:-6px 0 20px;padding-right:36px;color:var(--muted);font-size:15px;line-height:1.6}
+.home details p a{color:var(--fg)}
+
+/* Closing CTA + footer */
+.home .closing{margin:120px 0 0;padding:64px 24px;text-align:center;border:1px solid var(--line);border-radius:20px;background:var(--tint)}
+.home .closing h2{margin-bottom:12px}
+.home .closing p{color:var(--muted);margin:0 0 28px}
+.home footer{margin-top:72px;padding:28px 0 40px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--faint)}
+.home footer > div:first-child{display:flex;flex-wrap:wrap;gap:8px 22px}
+.home footer a{color:var(--muted);text-decoration:none}
+.home footer a:hover{color:var(--fg)}
+
+@media (max-width:900px){
+  .home .feat{grid-template-columns:1fr 1fr}
+  .home .feat > div:nth-child(3){padding-left:0;border-left:0}
+  .home .faq{grid-template-columns:1fr;gap:28px}
+}
+@media (max-width:680px){
+  .home .wrap,.home nav{padding-inline:20px}
+  .home nav .links a:not(.navcta){display:none}
+  .home .hero{padding-top:56px}
+  .home section{padding-top:84px}
+  .home .plans{grid-template-columns:1fr}
+  .home .grid{grid-template-columns:1fr 1fr;gap:8px}
+  .home .shead > .tabs{flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none}
+  .home .tabs button{flex:0 0 auto}
+  .home .tool{padding:14px}
+  .home .tool b{font-size:14px;margin-top:12px}
+  .home .tool p{font-size:13px}
+  .home .tool .tag{font-size:10px;padding:1px 6px}
+  .home .feat{grid-template-columns:1fr}
+  .home .feat > div,.home .feat > div + div{padding:24px 0 0;border-left:0}
+  .home .drop{margin-top:44px;padding:32px 18px}
+  .home .closing{margin-top:84px;padding:48px 20px}
+  .home footer > div:first-child{gap:8px 16px}
+}
+@media (prefers-reduced-motion:reduce){.home *{transition:none!important}html{scroll-behavior:auto}}
+</style></head>
+<body class="home">
+<header class="topbar" id="topbar"><nav aria-label="Main"><a class="brand" href="index.html"><i></i><span>Paper<b>X</b></span></a>
+<div class="links"><a href="#tools-section">Tools</a><a href="#privacy">Privacy</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a><a class="navcta" href="app.html">Open app</a></div></nav></header>
+
+<div class="wrap"><main>
+<div class="hero">
+  <span class="eyebrow"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Files stay on your device</span>
+  <h1>Converter and Editor<br><span>all in one place.</span></h1>
+  <p class="lead">Convert, organise and edit PDFs and documents, right in your browser. No uploads, no subscription.</p>
+  <div class="ctas"><a class="btn" href="app.html">Open PaperX</a><a class="btn ghost" href="#tools-section">See all tools</a></div>
+  <p class="meta"><span>One-time payment</span><span>Lifetime access</span><span>No account</span></p>
+
+  <div class="drop" id="drop">
+    <div class="dicon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg></div>
+    <strong>Drop a file to see what PaperX can do</strong>
+    <span class="hint">PDF, Word, Excel, PowerPoint, images or text — or <label for="file" tabindex="0">browse</label></span>
+    <input type="file" id="file">
+    <div id="suggest" aria-live="polite"></div>
+  </div>
+</div>
+
+<section id="tools-section" aria-labelledby="th">
+  <div class="shead">
+    <div><span class="kicker">Tools</span><h2 id="th">Every tool you need</h2><p class="sub">21 tools for converting, editing and securing documents.</p></div>
+    <div class="tabs" role="group" aria-label="Filter tools">
+      <button type="button" data-cat="all" aria-pressed="true">All</button><button type="button" data-cat="convert" aria-pressed="false">Convert</button><button type="button" data-cat="edit" aria-pressed="false">Edit</button><button type="button" data-cat="organise" aria-pressed="false">Organise</button><button type="button" data-cat="optimise" aria-pressed="false">Optimise</button><button type="button" data-cat="security" aria-pressed="false">Security</button>
+    </div>
+  </div>
+  <div class="grid" id="tools"></div>
 </section>
 
+<section id="privacy" aria-labelledby="ph">
+  <div class="shead"><div><span class="kicker">Privacy</span><h2 id="ph">Private by design</h2><p class="sub">Your documents are yours. PaperX keeps it that way.</p></div></div>
+  <div class="feat">
+    <div><svg class="fi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg><b>No uploads</b><p>Files are processed in your browser. They never reach our servers.</p></div>
+    <div><svg class="fi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h5M15 12h5M4 18h16"/><rect x="9" y="10" width="6" height="4"/></svg><b>Real redaction</b><p>Redacted pages are flattened, so hidden text can't be copied or recovered.</p></div>
+    <div><svg class="fi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6M3 3l18 18"/></svg><b>No account, no tracking</b><p>Open PaperX and start working.</p></div>
+    <div><svg class="fi" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><b>Works everywhere</b><p>Any modern browser on Windows, Mac, iPhone, iPad or Android.</p></div>
+  </div>
+</section>
+
+<section id="pricing" aria-labelledby="pr">
+  <div class="shead" style="justify-content:center;text-align:center"><div><span class="kicker">Pricing</span><h2 id="pr">Simple pricing</h2><p class="sub" style="margin-inline:auto">Pay once. Use it forever.</p></div></div>
+  <div class="plans">
+    <div class="plan">
+      <h3>Free</h3>
+      <div class="amt">$0</div>
+      <p class="note">Free forever, for files up to 10 MB and 20 pages.</p>
+      <ul><li>Merge and Split</li><li>Organise pages</li><li>Images → PDF</li><li>PDF → Images</li></ul>
+      <a class="btn ghost" href="app.html">Open PaperX</a>
+    </div>
+    <div class="plan pro">
+      <h3>PaperX Pro <em>One-time</em></h3>
+      <div class="amt"><span data-cfg="price">$4.99</span><small>once</small></div>
+      <p class="note">Everything, with no limits.</p>
+      <ul><li>All 21 tools, including Edit, Sign, Redact, OCR and every conversion</li><li>No file-size or page limits</li><li>Use on up to 5 devices</li><li>All future updates included</li><li>No ads, no tracking, no account</li><li>14-day refund guarantee</li></ul>
+      <a class="btn" data-buy href="#">Buy now</a>
+    </div>
+  </div>
+  <p class="finep">Local taxes may apply at checkout.</p>
+</section>
+
+<section id="faq" aria-labelledby="fq">
+  <div class="faq">
+    <div><span class="kicker">FAQ</span><h2 id="fq">Questions and answers</h2><p class="sub">Can't find what you're looking for? <a data-mail href="#">Contact us</a>.</p></div>
+    <div>
+      <details><summary>Are my files uploaded anywhere?</summary><p>No. PaperX processes files in your browser, so your documents stay on your device.</p></details>
+      <details><summary>Is it really a one-time payment?</summary><p>Yes. You pay <span data-cfg="price">$4.99</span> once. There's no subscription and no renewal.</p></details>
+      <details><summary>What's free and what's Pro?</summary><p>Merge, Split, Organise pages, Images → PDF and PDF → Images are free for files up to 10 MB and 20 pages. PaperX Pro unlocks all 21 tools, including edit, sign, redact, protect, unlock, compress, OCR and Word, Excel and PowerPoint conversions, with no limits.</p></details>
+      <details><summary>How do I unlock Pro after buying?</summary><p>Your licence key appears after checkout and is emailed to you. Open PaperX, tap <b>Enter key</b> and paste it. No account or password needed.</p></details>
+      <details><summary>Can I use it on more than one device?</summary><p>Yes. One key works on up to 5 browsers or devices, such as your laptop, phone and tablet. Enter the key once in each. You can remove old devices yourself from the licence screen. Private windows and clearing your browser data will ask for the key again.</p></details>
+      <details><summary>I lost my licence key</summary><p>Open PaperX, tap <b>Enter key</b>, then <b>Lost your key?</b> and enter the email you used at checkout. We'll email it to you again.</p></details>
+      <details><summary>Which formats can I convert?</summary><p>PDF to and from Word (.docx), Excel (.xlsx) and PowerPoint (.pptx), plus OpenDocument text, CSV, text, Markdown, HTML, RTF, JSON and images to PDF. Older .doc, .xls and .ppt files need to be saved in the newer format first.</p></details>
+      <details><summary>How accurate are conversions?</summary><p>Text, headings, lists, tables and images come across well. Complex layouts, unusual fonts and non-Latin scripts may not match the original exactly. “PDF to Word” also offers an exact-look mode.</p></details>
+      <details><summary>Does OCR upload my files?</summary><p>No. The OCR engine and language data download to your browser the first time you use it. Your files are read on your device.</p></details>
+      <details><summary>Can I get a refund?</summary><p>Yes, within 14 days of purchase. See our <a href="refund.html">refund policy</a>.</p></details>
+    </div>
+  </div>
+</section>
+
+<div class="closing">
+  <h2>Start with your next document.</h2>
+  <p>No sign-up. Open PaperX and drop a file.</p>
+  <div class="ctas"><a class="btn" href="app.html">Open PaperX</a><a class="btn ghost" data-buy href="#">Get Pro · <span data-cfg="price">$4.99</span></a></div>
+</div>
+</main>
+
 <footer><div><a href="#pricing">Pricing</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="refund.html">Refunds</a><a data-mail href="#">Contact</a></div><div>© <span id="year"></span> <span data-cfg="businessName">MaestroX Ltd</span></div></footer>
-</div><script src="https://cdn.paddle.com/paddle/v2/paddle.js"></script><script src="config.js"></script><script src="site.js"></script></body></html>
+</div>
+<script src="https://cdn.paddle.com/paddle/v2/paddle.js"></script><script src="config.js"></script><script src="site.js"></script>
+<script>
+(() => {
+  const bar = document.getElementById("topbar");
+  const onScroll = () => bar.classList.toggle("scrolled", window.scrollY > 8);
+  window.addEventListener("scroll", onScroll, { passive: true }); onScroll();
+  const lbl = document.querySelector('.drop label[for="file"]');
+  lbl.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); document.getElementById("file").click(); } });
+})();
+</script>
+</body></html>
